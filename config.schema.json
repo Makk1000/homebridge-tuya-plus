@@ -179,6 +179,9 @@
         "type": "array",
         "orderable": false,
         "items": {
+          "title": "{{ (value && value.name) || 'New device' }}",
+          "expandable": true,
+          "expanded": false,
           "type": "object",
           "required": [
             "type",

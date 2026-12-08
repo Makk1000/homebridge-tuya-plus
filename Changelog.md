@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.4 (development)
+
+* Collapse each device's settings by default in the original Homebridge configuration form. The heading uses the device name, with `New device` as a fallback. Click the heading to expand or collapse its existing fields. No custom settings editor, configuration migration or transport changes.
+
 ## 4.5.1-makk.3 (development)
 
 * Revert the separate Gateway lights editor introduced in 4.5.1-makk.2 at the user's request. Restore the original device settings form and manual parent gateway ID entry. Retain local gateway sub-device control and the existing package and accessory identities.
