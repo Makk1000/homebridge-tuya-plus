@@ -72,6 +72,64 @@
           }
         }
       },
+      "lanGateways": {
+        "type": "array",
+        "title": "Local 3.4 gateways (experimental)",
+        "description": "One entry per fixed-IP parent gateway; sub-devices refer to it by ID. No Tuya Cloud is needed at runtime.",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "ip",
+            "key"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "Gateway device ID"
+            },
+            "ip": {
+              "type": "string",
+              "title": "Gateway IP address"
+            },
+            "key": {
+              "type": "string",
+              "title": "Gateway local key",
+              "minLength": 16,
+              "maxLength": 16
+            },
+            "version": {
+              "type": "string",
+              "title": "Protocol",
+              "enum": [
+                "3.4"
+              ],
+              "default": "3.4"
+            },
+            "commandGapMs": {
+              "type": "integer",
+              "title": "Minimum command spacing (ms)",
+              "minimum": 100,
+              "maximum": 3000,
+              "placeholder": 350
+            },
+            "pollIntervalSeconds": {
+              "type": "integer",
+              "title": "Power poll interval (seconds)",
+              "minimum": 10,
+              "maximum": 3600,
+              "placeholder": 30
+            },
+            "responseTimeoutMs": {
+              "type": "integer",
+              "title": "Power response timeout (ms)",
+              "minimum": 500,
+              "maximum": 5000,
+              "placeholder": 1800
+            }
+          }
+        }
+      },
       "devices": {
         "type": "array",
         "orderable": false,
@@ -308,6 +366,29 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && model.devices[arrayIndices].type === 'OccupancySensor';"
               }
             },
+            "lanSubDevice": {
+              "type": "object",
+              "title": "Local gateway sub-device (experimental)",
+              "description": "For individually addressed gateway lights. Enter the parent's ID and the child's node_id (CID); leave the child's key/IP empty. RGBTWLight defaults to HSVBASE64, DPs 1/2/3/4/11.",
+              "required": [
+                "gatewayId",
+                "cid"
+              ],
+              "condition": {
+                "functionBody": "return !!(model && model.devices && model.devices[arrayIndices] && ['SimpleLight', 'RGBTWLight'].includes(model.devices[arrayIndices].type));"
+              },
+              "properties": {
+                "gatewayId": {
+                  "type": "string",
+                  "title": "Parent gateway ID"
+                },
+                "cid": {
+                  "type": "string",
+                  "title": "Child node ID / CID",
+                  "pattern": "^[A-Za-z0-9:_-]{1,64}$"
+                }
+              }
+            },
             "lanGroup": {
               "type": "object",
               "title": "Tuya LAN group (optional)",
@@ -416,6 +497,7 @@
             "colorFunction": {
               "type": "string",
               "placeholder": "HEXHSB",
+              "description": "HSB, HEXHSB or HSVBASE64 (four-byte Bluetooth HSV; default for gateway RGBTWLight).",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
               }
