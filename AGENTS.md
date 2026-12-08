@@ -169,5 +169,28 @@ optional, off-by-default flags read through `_debugConfig()` and coerced with
 - Match the existing commit style: a concise, imperative subject (the PR number
   is appended automatically on merge, e.g. `... (#62)`).
 
+## Makk1000 development-build identity (fork only)
+
+For every installable fork update, including fixes and experimental development,
+increment a unique SemVer prerelease version (for example `4.5.1-makk.1`,
+then `4.5.1-makk.2`) in package.json and in both root version fields in
+package-lock.json. Never reuse a released build version. Identify the fork in
+the displayName, description, repository, homepage and bugs URL, and preserve
+the original author and license while crediting Makk1000 as a contributor.
+Keep the config UI header clearly marked as a Makk development build.
+
+Keep the existing npm package name, Homebridge registration name/platform alias,
+UUID seed, configuration keys and existing HomeKit accessory identities unless
+an explicitly requested migration is separately planned. Verify the manifest,
+lockfile, build commit, tests and installation instructions before presenting
+a build as ready. The Homebridge UI may still show upstream npm registry
+branding for an unchanged package name; do not claim that changing local
+metadata changes the registry publisher or verification status.
+
+Keep these fork-only metadata and policy changes separate from functional
+changes. Exclude them when preparing an upstream contribution. Do not publish
+under the upstream package name or push to main just to update a development
+build.
+
 </content>
 </invoke>

@@ -2,7 +2,7 @@
   "pluginAlias": "TuyaLan",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "<p align='center'><img height='60px' src='https://user-images.githubusercontent.com/3979615/78354049-dc7ff780-75f6-11ea-8026-2f8bf81d8331.png'></p>\n\nBefore using the Tuya plugin you need to discover your devices by following [these instructions](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Get-Local-Keys-for-Your-Devices.md).\n\n",
+  "headerDisplay": "**Homebridge Tuya Plus – Makk Development** · [Development fork](https://github.com/Makk1000/homebridge-tuya-plus/tree/lan-gateway-subdevices)\n\n<p align='center'><img height='60px' src='https://user-images.githubusercontent.com/3979615/78354049-dc7ff780-75f6-11ea-8026-2f8bf81d8331.png'></p>\n\nBefore using the Tuya plugin you need to discover your devices by following [these instructions](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Get-Local-Keys-for-Your-Devices.md).\n\n",
   "footerDisplay": "",
   "schema": {
     "type": "object",
@@ -38,13 +38,48 @@
             "default": "us",
             "description": "Must match the region your Tuya / Smart Life app account is registered in.",
             "oneOf": [
-              { "title": "Central Europe", "enum": ["eu"] },
-              { "title": "Western Europe (Azure)", "enum": ["eu-w"] },
-              { "title": "Western America", "enum": ["us"] },
-              { "title": "Eastern America (Azure)", "enum": ["us-e"] },
-              { "title": "China", "enum": ["cn"] },
-              { "title": "India", "enum": ["in"] },
-              { "title": "Singapore", "enum": ["sg"] }
+              {
+                "title": "Central Europe",
+                "enum": [
+                  "eu"
+                ]
+              },
+              {
+                "title": "Western Europe (Azure)",
+                "enum": [
+                  "eu-w"
+                ]
+              },
+              {
+                "title": "Western America",
+                "enum": [
+                  "us"
+                ]
+              },
+              {
+                "title": "Eastern America (Azure)",
+                "enum": [
+                  "us-e"
+                ]
+              },
+              {
+                "title": "China",
+                "enum": [
+                  "cn"
+                ]
+              },
+              {
+                "title": "India",
+                "enum": [
+                  "in"
+                ]
+              },
+              {
+                "title": "Singapore",
+                "enum": [
+                  "sg"
+                ]
+              }
             ]
           },
           "username": {
@@ -66,8 +101,18 @@
             "title": "App (Smart Home projects only)",
             "default": "tuyaSmart",
             "oneOf": [
-              { "title": "Tuya Smart", "enum": ["tuyaSmart"] },
-              { "title": "Smart Life", "enum": ["smartlife"] }
+              {
+                "title": "Tuya Smart",
+                "enum": [
+                  "tuyaSmart"
+                ]
+              },
+              {
+                "title": "Smart Life",
+                "enum": [
+                  "smartlife"
+                ]
+              }
             ]
           }
         }
@@ -135,7 +180,11 @@
         "orderable": false,
         "items": {
           "type": "object",
-          "required": ["type", "name", "id"],
+          "required": [
+            "type",
+            "name",
+            "id"
+          ],
           "properties": {
             "type": {
               "type": "string",
@@ -143,115 +192,171 @@
               "oneOf": [
                 {
                   "title": "Please select device type...",
-                  "enum": ["null"]
+                  "enum": [
+                    "null"
+                  ]
                 },
                 {
                   "title": "Switch Gang / Basic Switch",
-                  "enum": ["Switch"]
+                  "enum": [
+                    "Switch"
+                  ]
                 },
                 {
                   "title": "Smart Plug / Barely Smart Power Strip",
-                  "enum": ["Outlet"]
+                  "enum": [
+                    "Outlet"
+                  ]
                 },
                 {
                   "title": "Simple Light Bulb / Socket",
-                  "enum": ["SimpleLight"]
+                  "enum": [
+                    "SimpleLight"
+                  ]
                 },
                 {
                   "title": "Tunable White Light Bulb",
-                  "enum": ["TWLight"]
+                  "enum": [
+                    "TWLight"
+                  ]
                 },
                 {
                   "title": "White and Color Light Bulb",
-                  "enum": ["RGBTWLight"]
+                  "enum": [
+                    "RGBTWLight"
+                  ]
                 },
                 {
                   "title": "Smart Power Strip",
-                  "enum": ["MultiOutlet"]
+                  "enum": [
+                    "MultiOutlet"
+                  ]
                 },
                 {
                   "title": "Non-sequential Power Strip",
-                  "enum": ["CustomMultiOutlet"]
+                  "enum": [
+                    "CustomMultiOutlet"
+                  ]
                 },
                 {
                   "title": "Multi-channel Light Switch",
-                  "enum": ["CustomMultiLight"]
+                  "enum": [
+                    "CustomMultiLight"
+                  ]
                 },
                 {
                   "title": "Air Conditioner",
-                  "enum": ["AirConditioner"]
+                  "enum": [
+                    "AirConditioner"
+                  ]
                 },
                 {
                   "title": "Heat Convector",
-                  "enum": ["Convector"]
+                  "enum": [
+                    "Convector"
+                  ]
                 },
                 {
                   "title": "WLED Dimmer",
-                  "enum": ["WledDimmer"]
+                  "enum": [
+                    "WledDimmer"
+                  ]
                 },
                 {
                   "title": "Simple Dimmer",
-                  "enum": ["SimpleDimmer"]
+                  "enum": [
+                    "SimpleDimmer"
+                  ]
                 },
                 {
                   "title": "Simple Heater",
-                  "enum": ["SimpleHeater"]
+                  "enum": [
+                    "SimpleHeater"
+                  ]
                 },
                 {
                   "title": "Contact Sensor",
-                  "enum": ["ContactSensor"]
+                  "enum": [
+                    "ContactSensor"
+                  ]
                 },
                 {
                   "title": "Smoke Sensor",
-                  "enum": ["SmokeSensor"]
+                  "enum": [
+                    "SmokeSensor"
+                  ]
                 },
                 {
                   "title": "Leak Sensor",
-                  "enum": ["LeakSensor"]
+                  "enum": [
+                    "LeakSensor"
+                  ]
                 },
                 {
                   "title": "Garage Door",
-                  "enum": ["GarageDoor"]
+                  "enum": [
+                    "GarageDoor"
+                  ]
                 },
                 {
                   "title": "Simple Garage Door (Open/Stop/Close)",
-                  "enum": ["SimpleGarageDoor"]
+                  "enum": [
+                    "SimpleGarageDoor"
+                  ]
                 },
                 {
                   "title": "Simple Blinds",
-                  "enum": ["SimpleBlinds"]
+                  "enum": [
+                    "SimpleBlinds"
+                  ]
                 },
                 {
                   "title": "Percentage Blinds (position %)",
-                  "enum": ["PercentBlinds"]
+                  "enum": [
+                    "PercentBlinds"
+                  ]
                 },
                 {
                   "title": "Vertical Blinds with Tilt",
-                  "enum": ["VerticalBlindsWithTilt"]
+                  "enum": [
+                    "VerticalBlindsWithTilt"
+                  ]
                 },
                 {
                   "title": "Smart Plug w/ White and Color Lights",
-                  "enum": ["RGBTWOutlet"]
+                  "enum": [
+                    "RGBTWOutlet"
+                  ]
                 },
                 {
                   "title": "Simple Fan",
-                  "enum": ["Fan"]
+                  "enum": [
+                    "Fan"
+                  ]
                 },
                 {
                   "title": "Simple Fan Light",
-                  "enum": ["FanLight"]
+                  "enum": [
+                    "FanLight"
+                  ]
                 },
                 {
                   "title": "Air Purifier",
-                  "enum": ["AirPurifier"]
+                  "enum": [
+                    "AirPurifier"
+                  ]
                 },
                 {
                   "title": "Presence Sensor (ZY-M100)",
-                  "enum": ["OccupancySensor"]
+                  "enum": [
+                    "OccupancySensor"
+                  ]
                 },
                 {
                   "title": "Irrigation System (Multi-Valve / Sprinkler)",
-                  "enum": ["IrrigationSystem"]
+                  "enum": [
+                    "IrrigationSystem"
+                  ]
                 }
               ]
             },
@@ -359,11 +464,9 @@
             },
             "dpLight": {
               "type": "integer",
-              "title": "Illuminance Data Point",
-              "minimum": 1,
-              "placeholder": "104",
+              "placeholder": 1,
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && model.devices[arrayIndices].type === 'OccupancySensor';"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
               }
             },
             "lanSubDevice": {
@@ -396,7 +499,10 @@
                 "functionBody": "return !!(model && model.devices && model.devices[arrayIndices] && ['SimpleLight', 'TWLight', 'RGBTWLight', 'CustomMultiLight', 'SimpleDimmer', 'SimpleDimmer2', 'WledDimmer'].includes(model.devices[arrayIndices].type));"
               },
               "description": "Only for a verified Tuya 3.3 group. Uses the Wi-Fi member's ID, IP and local key. Group commands remain LAN-only. On/off has been verified on ALUSSO Galaxy Link; other functions need hardware testing. Find the CID and MBID in a packet capture with: npx -p homebridge-tuya-plus tuya-lan-group-find --device <light id> capture.pcap (see the Galaxy Link LAN groups wiki page).",
-              "required": ["cid", "mbid"],
+              "required": [
+                "cid",
+                "mbid"
+              ],
               "properties": {
                 "cid": {
                   "type": "string",
@@ -1062,13 +1168,6 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['VerticalBlindsWithTilt'].includes(model.devices[arrayIndices].type);"
               }
             },
-            "dpLight": {
-              "type": "integer",
-              "placeholder": 1,
-              "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
-              }
-            },
             "dpBlindType": {
               "type": "integer",
               "placeholder": 1,
@@ -1099,12 +1198,18 @@
                     "placeholder": "Lawn"
                   },
                   "dp": {
-                    "type": ["integer", "string"],
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
                     "title": "Data-point (numeric id, or cloud code)",
                     "placeholder": "1 or switch_1"
                   },
                   "dpCountdown": {
-                    "type": ["integer", "string"],
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
                     "title": "Countdown data-point (numeric id, or cloud code)",
                     "description": "Optional. The device's built-in auto-off timer for this zone. Defaults to the switch data-point + 16 (so switch 1 → countdown 17). Set this only for code-addressed or non-standard zones.",
                     "placeholder": "17 or countdown_1"
@@ -1183,7 +1288,10 @@
               }
             },
             "dpBattery": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "placeholder": "46 or battery_percentage",
               "title": "Battery data-point (numeric id, or cloud code)",
               "condition": {
@@ -1200,7 +1308,10 @@
               }
             },
             "dpCharging": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "placeholder": "101 or charge_state",
               "title": "Charging-status data-point (numeric id, or cloud code)",
               "description": "Boolean data-point reporting whether the battery is charging (e.g. solar / USB-C units). HomeKit shows Charging / Not Charging; if your controller doesn't report this, it shows Not Chargeable.",
@@ -1209,7 +1320,10 @@
               }
             },
             "dpContact": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "title": "Contact data point",
               "placeholder": "doorcontact_state",
               "condition": {
@@ -1217,7 +1331,10 @@
               }
             },
             "dpSmoke": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "title": "Smoke data point",
               "placeholder": "smoke_sensor_status",
               "condition": {
@@ -1225,7 +1342,10 @@
               }
             },
             "dpLeak": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "title": "Leak data point",
               "placeholder": "watersensor_state",
               "condition": {
@@ -1233,7 +1353,10 @@
               }
             },
             "dpBatteryState": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "title": "Battery-state data point",
               "placeholder": "battery_state",
               "condition": {
@@ -1250,7 +1373,10 @@
               "minimum": 0.000001
             },
             "dpRainState": {
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "placeholder": "49 or rain_sensor_state",
               "title": "Rain-sensor data-point (numeric id, or cloud code)",
               "description": "Enum data-point reporting rainfall ('rain' / 'no_rain'), surfaced as a Leak Detected characteristic on the irrigation system so HomeKit can notify and automate on rain. Defaults to DP 49; if your controller doesn't report it, Leak Detected simply stays clear.",
