@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.2 (development)
+
+* Gateway light editor with a dropdown populated from configured local gateways, optional friendly gateway names, and safe add/edit actions. No accessory identity or LAN transport changes.
+
 ## Unreleased
 
 * [+] **WledDimmer: optional `ignoreBrightness` for on/off switches.** Set `"ignoreBrightness": true` together with `syncBrightnessToWled` when the Tuya device is only a power switch (no brightness data point) but HomeKit brightness should still drive WLED. The plugin never reads or writes `dpBrightness`, so it no longer forces that data point to 100% or treats it as a dimmer level. Default remains off, so existing dimmers are unchanged.
