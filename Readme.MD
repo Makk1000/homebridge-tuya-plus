@@ -142,3 +142,7 @@ Check out my other Homebridge plugins:
 * [homebridge-eqiva-swift-bridge](https://github.com/adrianjagielak/eqiva-smart-lock-bridge) ([npm](https://npmjs.com/package/homebridge-eqiva-swift-bridge))
 * [homebridge-intex-plus](https://github.com/adrianjagielak/homebridge-intex-plus) ([npm](https://npmjs.com/package/homebridge-intex-plus))
 * [homebridge-simple-router-status](https://github.com/adrianjagielak/homebridge-simple-router-status) ([npm](https://npmjs.com/package/homebridge-simple-router-status))
+
+### Experimental local gateway sub-devices
+
+See [Local gateway sub-devices](wiki/LAN-Gateway-Subdevices.md) for individually addressed Tuya 3.4 gateway lights, including Bluetooth RGB/CCT lights. This experimental feature is separate from Galaxy Link LAN groups.

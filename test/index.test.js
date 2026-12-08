@@ -340,3 +340,36 @@ describe('TuyaLan — removeAccessory hardening', () => {
         expect(platform.cachedAccessories.has('uuid:x')).toBe(false);
     });
 });
+
+
+describe('TuyaLan — experimental gateway sub-devices', () => {
+    const gateway = {id: 'example_gateway', key: '0123456789abcdef', ip: '192.0.2.10', version: '3.4'};
+    const child = (id, cid, extra = {}) => ({
+        id, name: id, type: 'RGBTWLight', lanSubDevice: {gatewayId: gateway.id, cid}, ...extra
+    });
+
+    test('shares one parent and excludes child IDs from ordinary LAN discovery and cloud fallback', () => {
+        const platform = run({cloud: CLOUD, lanGateways: [gateway],
+            devices: [child('child1', '001122334455'), child('child2', '001122334466'), SW()]});
+        const one = platform.tuyaDevices.get('child1');
+        const two = platform.tuyaDevices.get('child2');
+        expect(one.gateway).toBe(two.gateway);
+        expect(platform.lanGateways.size).toBe(1);
+        expect(one.context.colorFunction).toBe('HSVBASE64');
+        expect(one.context.UUID).toBeDefined();
+        expect(one.cloud).toBeUndefined();
+        expect(TuyaDiscovery.start.mock.calls[0][0].ids).toEqual(['bf11111111111111']);
+        expect(propsFor('bf11111111111111').cloudApi).toBeDefined();
+    });
+
+    test('fails closed for duplicate CID or child key rather than using direct discovery', () => {
+        const platform = run({lanGateways: [gateway], devices: [
+            child('child1', '001122334455'),
+            child('duplicate', '001122334455'),
+            child('bad', '001122334466', {key: 'wrong-child-key'})
+        ]});
+        expect(platform.tuyaDevices.size).toBe(1);
+        expect(TuyaDiscovery.start).not.toHaveBeenCalled();
+        expect(platform.log.error).toHaveBeenCalled();
+    });
+});
