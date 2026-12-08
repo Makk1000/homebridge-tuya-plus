@@ -129,11 +129,6 @@
             "key"
           ],
           "properties": {
-            "name": {
-              "type": "string",
-              "title": "Gateway name (optional)",
-              "description": "Friendly label for the gateway-light dropdown; does not change the device ID."
-            },
             "id": {
               "type": "string",
               "title": "Gateway device ID"
@@ -488,8 +483,7 @@
               "properties": {
                 "gatewayId": {
                   "type": "string",
-                  "title": "Parent gateway ID",
-                  "description": "Use the Gateway lights editor at the top of Settings to select a configured gateway from a dropdown. This text field is retained for manual configuration."
+                  "title": "Parent gateway ID"
                 },
                 "cid": {
                   "type": "string",
@@ -1394,6 +1388,5 @@
         }
       }
     }
-  },
-  "customUi": true
+  }
 }

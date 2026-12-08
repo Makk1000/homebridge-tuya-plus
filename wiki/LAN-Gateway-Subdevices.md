@@ -38,23 +38,6 @@ direct-device and Galaxy Link transports.
    accessory identity; the CID routes LAN commands. The gateway reports CIDs
    but not enough metadata to construct HomeKit accessories automatically.
 
-## Select a parent gateway in Homebridge Settings
-
-Add each gateway in **Local 3.4 gateways**. An optional **Gateway name**
-makes it easier to distinguish hubs in the dropdown. In the **Gateway lights**
-panel at the top of plugin Settings, choose an existing light or **Add a new
-gateway light**, then open the editor. **Parent gateway ID** is a dropdown
-populated from the current in-modal configuration (name, IP and ID where
-available). A new light defaults to the sole gateway when only one exists.
-Existing assignments are preselected; a deleted parent must be chosen again.
-
-Enter the child's Tuya ID and CID for a new light, or change the parent/CID of
-an existing light. Click **Apply light**, then Homebridge's regular **Save**
-button to persist the configuration. Cancel discards the current edit.
-The ordinary schema form is retained for all advanced device settings and
-manual gateway-ID entry. The editor does not change existing light IDs,
-bridge identities, keys, or datapoint mappings, or contact Tuya Cloud.
-
 ## Example platform configuration
 
 Merge these properties into the existing TuyaLan platform. Do not create a

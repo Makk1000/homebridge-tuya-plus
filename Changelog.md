@@ -2,9 +2,9 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
-## 4.5.1-makk.2 (development)
+## 4.5.1-makk.3 (development)
 
-* Gateway light editor with a dropdown populated from configured local gateways, optional friendly gateway names, and safe add/edit actions. No accessory identity or LAN transport changes.
+* Revert the separate Gateway lights editor introduced in 4.5.1-makk.2 at the user's request. Restore the original device settings form and manual parent gateway ID entry. Retain local gateway sub-device control and the existing package and accessory identities.
 
 ## Unreleased
 
