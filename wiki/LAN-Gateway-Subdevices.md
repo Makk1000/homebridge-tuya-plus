@@ -121,6 +121,34 @@ pink and the magenta-to-red region, are provisional. No correction is sent
 on startup merely because this setting is enabled. Test on two lights before
 rolling out to more; switch back to Standard if the calibration is unsuitable.
 
+## Recovery after a light loses mains power
+
+In a direct LAN test, both Bluetooth children appeared in the gateway's
+online list after a power cut but individual status queries returned no
+power state. An extended DP refresh did not help. A deliberately requested
+power-on command to one child was acknowledged and restored subsequent
+power polling. Operating the other light through Tuya Smart also restored
+polling for that light only. The cause within the light or gateway firmware
+has not been established.
+
+If a child is unavailable but the gateway LAN session is connected, the
+plugin permits an explicit HomeKit On/Off request to the correct CID even
+before that child reports power. This uses the existing bounded retry and
+requires a matching power acknowledgement or query result before declaring
+success. Other writes still require availability. A returning online CID
+triggers a read-only power query at the next idle polling slot. The online
+list alone does not count as a power report. The On handler is installed
+even if the first power query has not succeeded after a Homebridge restart.
+
+No automatic power-on/off or restoration command is sent when mains power
+returns, and no cached power value is fabricated. HomeKit may display
+No Response until a child returns a power report. If the Apple Home app
+does not allow an On/Off request while an accessory is unavailable, the
+plugin cannot recover it through that app until a report or an external
+explicit command arrives. The direct power-on workaround was verified
+with TinyTuya; end-to-end HomeKit recovery and power-off recovery remain
+unverified on the hardware.
+
 ## State reporting and performance
 
 The tested gateway returns power DP 1 and the online list. It did not return

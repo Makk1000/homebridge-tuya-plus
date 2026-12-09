@@ -131,6 +131,64 @@ describe('shared gateway connection', () => {
         expect(child2.state['1']).toBe(true);
     });
 
+    test('an explicit power request can recover a child that stopped answering polls', async () => {
+        const {gateway, sockets, child1, child2} = fixture;
+        const socket = sockets[0];
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': false});
+        child1.available = false;
+        child1.confirmed.delete('1');
+
+        expect(await child1.update({'1': true})).toBe(false);
+        expect(await child1.update({'11': 'AHhkMg=='})).toBe(false);
+        expect(await gateway.write(child1, {'1': true, '11': 'AHhkMg=='}, true)).toBe(false);
+        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+
+        const recovery = child1.setPower(true);
+        expect(latest(gateway, socket).payload.data).toMatchObject({cid: CID1, dps: {'1': true}});
+        receive(gateway, socket, CID2, {'1': true}, 13);
+        expect(child1.connected).toBe(false);
+        receive(gateway, socket, CID1, {'1': true}, 13);
+        await jest.advanceTimersByTimeAsync(350);
+        expect(await recovery).toBe(true);
+        expect(child1.connected).toBe(true);
+        expect(child1.state['1']).toBe(true);
+        expect(child2.state['1']).toBe(true);
+    });
+
+    test('a child can be initialized by an explicit power request before its first report', async () => {
+        const {gateway, sockets, child1} = fixture;
+        const socket = sockets[0];
+        connect(gateway, socket);
+        expect(child1.registered).toBe(false);
+        expect(child1.state['1']).toBeUndefined();
+        expect(await child1.setPower('true')).toBe(false);
+        const recovery = child1.setPower(false);
+        expect(latest(gateway, socket).payload.data).toMatchObject({cid: CID1, dps: {'1': false}});
+        receive(gateway, socket, CID1, {'1': false}, 13);
+        await jest.advanceTimersByTimeAsync(350);
+        expect(await recovery).toBe(true);
+        expect(child1.registered).toBe(true);
+        expect(child1.state['1']).toBe(false);
+    });
+
+    test('online reports prioritize read-only polling without assuming the power state', () => {
+        const {gateway, sockets, child1} = fixture;
+        const socket = sockets[0];
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': true});
+        child1.nextPoll = Date.now() + 10000;
+        gateway._handle({cmd: 64, retcode: 0, payload: {reqType: 'subdev_online_stat_report',
+            data: {online: [], offline: [CID1]}}});
+        expect(child1.connected).toBe(false);
+        expect(child1.confirmed.has('1')).toBe(false);
+        gateway._handle({cmd: 64, retcode: 0, payload: {reqType: 'subdev_online_stat_report',
+            data: {online: [CID1], offline: []}}});
+        expect(child1.connected).toBe(false);
+        expect(child1.nextPoll).toBeLessThanOrEqual(Date.now());
+        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+    });
+
     test('queries power when the write acknowledgement is absent', async () => {
         const {gateway, sockets, child1} = fixture;
         const socket = sockets[0];
@@ -192,6 +250,29 @@ describe('shared gateway connection', () => {
         receive(gateway, sockets[1], CID1, {'1': true});
         expect(child1.connected).toBe(true);
         expect(sockets[1].written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+    });
+});
+
+describe('explicit gateway power handler', () => {
+    test('bypasses the disconnected guard only for an explicit power request', async () => {
+        const instance = Object.create(BaseAccessory.prototype);
+        instance.device = {context: {lanSubDevice: {gatewayId: GATEWAY, cid: CID1}},
+            powerDP: '1', connected: false, setPower: jest.fn().mockResolvedValue(true)};
+        instance.log = makeLog();
+        instance._commError = () => new Error('No Response');
+        await expect(instance.setPowerStateAsync('1', true)).resolves.toBeUndefined();
+        expect(instance.device.setPower).toHaveBeenCalledWith(true);
+        await expect(instance.setStateAsync('11', 'AHhkMg==')).rejects.toThrow('No Response');
+        instance.device.setPower.mockResolvedValue(false);
+        await expect(instance.setPowerStateAsync('1', false)).rejects.toThrow('No Response');
+    });
+
+    test('keeps the original setter for non-gateway devices', async () => {
+        const instance = Object.create(BaseAccessory.prototype);
+        instance.device = {context: {}, connected: true};
+        instance.setStateAsync = jest.fn().mockResolvedValue(undefined);
+        await instance.setPowerStateAsync('1', true);
+        expect(instance.setStateAsync).toHaveBeenCalledWith('1', true);
     });
 });
 

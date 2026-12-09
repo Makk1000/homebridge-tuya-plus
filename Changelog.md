@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.7 (development)
+
+* Permit an explicit HomeKit On/Off request to an unavailable gateway light while its parent LAN session is ready, even before the first power report after a restart. Normal writes remain gated on reachability; a matching power acknowledgement/readback is required. Prioritize a read-only query for online-but-unavailable children. Never send automatic wake-up commands or replay cached state after a power cut. Based on direct LAN recovery with an explicit power-on command; HomeKit end-to-end recovery still requires hardware verification.
+
 ## 4.5.1-makk.6 (development)
 
 * Use native numeric input fields instead of sliders for gateway command spacing, power polling interval and power response timeout. Keep the existing integer ranges and runtime defaults; document these beside each field. Mask the gateway local key using the native password widget. No transport, configuration identity or colour calibration changes.
