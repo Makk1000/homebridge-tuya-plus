@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.6 (development)
+
+* Use native numeric input fields instead of sliders for gateway command spacing, power polling interval and power response timeout. Keep the existing integer ranges and runtime defaults; document these beside each field. Mask the gateway local key using the native password widget. No transport, configuration identity or colour calibration changes.
+
 ## 4.5.1-makk.5 (development)
 
 * Optional per-device JBdusn Bluetooth hue calibration for gateway RGBTWLight devices using HSVBASE64. The empirical curve corrects outgoing hue and inversely maps incoming/cached values. Other formats and devices remain unchanged; brightness-only and saturation-only updates retain the exact wire hue. Standard remains the default. Colour observations are qualitative and the intermediate and pink/red mappings require hardware verification.

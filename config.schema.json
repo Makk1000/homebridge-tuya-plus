@@ -141,7 +141,10 @@
               "type": "string",
               "title": "Gateway local key",
               "minLength": 16,
-              "maxLength": 16
+              "maxLength": 16,
+              "x-schema-form": {
+                "type": "password"
+              }
             },
             "version": {
               "type": "string",
@@ -156,21 +159,33 @@
               "title": "Minimum command spacing (ms)",
               "minimum": 100,
               "maximum": 3000,
-              "placeholder": 350
+              "placeholder": 350,
+              "x-schema-form": {
+                "type": "number"
+              },
+              "description": "Default: 350. Allowed range: 100–3000. Leave blank to use the default."
             },
             "pollIntervalSeconds": {
               "type": "integer",
               "title": "Power poll interval (seconds)",
               "minimum": 10,
               "maximum": 3600,
-              "placeholder": 30
+              "placeholder": 30,
+              "x-schema-form": {
+                "type": "number"
+              },
+              "description": "Default: 30. Allowed range: 10–3600. Leave blank to use the default."
             },
             "responseTimeoutMs": {
               "type": "integer",
               "title": "Power response timeout (ms)",
               "minimum": 500,
               "maximum": 5000,
-              "placeholder": 1800
+              "placeholder": 1800,
+              "x-schema-form": {
+                "type": "number"
+              },
+              "description": "Default: 1800. Allowed range: 500–5000. Leave blank to use the default."
             }
           }
         }
