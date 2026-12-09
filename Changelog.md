@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.9 (development)
+
+* Add local gateway discovery and reviewed batch import via `tuya-lan-gateway-find`. Read-only preview by default; explicit profile and identity choice; preserve existing CIDs, names and IDs; optionally import Tuya metadata or assign stable local IDs. Require explicit selection and support an expected-count guard. Apply creates a private backup and refuses stale config. No lighting commands or runtime transport changes.
+
 ## 4.5.1-makk.8 (development)
 
 * Add opt-in per-gateway command concurrency (1, 2, 4 or 8; default 1). Pace all child frames globally, permit outstanding transactions for different CIDs, preserve ordering within a CID, start response timeouts on transmission, and return confirmed power results without a trailing delay. Keep background polls lower priority; they may finish in flight. Retry/read back power independently, reject unconfirmed commands, expire stale work and cancel it on disconnect. Hardware support for overlapping commands is experimental. Add debug timing for power requests.

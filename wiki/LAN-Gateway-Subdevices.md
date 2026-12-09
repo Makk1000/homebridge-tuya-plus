@@ -38,6 +38,41 @@ direct-device and Galaxy Link transports.
    accessory identity; the CID routes LAN commands. The gateway reports CIDs
    but not enough metadata to construct HomeKit accessories automatically.
 
+## Local discovery and batch import
+
+Stop the Tuya child bridge to avoid simultaneous gateway connections. Run
+the following as the owner of Homebridge's config, without sudo. Do not edit
+the Homebridge configuration in the UI concurrently.
+
+    tuya-lan-gateway-find --config "$HOME/.homebridge/config.json"
+
+If multiple gateways are configured, add `--gateway <id-or-IP>`. This
+read-only command distinguishes configured, new online, offline and missing
+CIDs. The gateway report does not identify device types or Tuya names/IDs.
+
+For seven new online children known to be JBdusn RGB lights, preview:
+
+    tuya-lan-gateway-find --config "$HOME/.homebridge/config.json" \
+      --profile jbdusn --local-ids --all-new --expect-new 7
+
+Choose `rgbtw` for standard HSVBASE64 lights or `simple` for on/off-only
+lights. On a mixed gateway select individual children with repeatable
+`--cid <CID>` instead of all-new. Never assume an unknown CID is a light.
+Local IDs derive deterministically from gateway ID and CID, with names
+based on the CID suffix. Keep IDs unchanged after HomeKit pairing; names
+can be edited. Alternatively save Get list of sub-devices JSON from Tuya
+API Explorer and replace `--local-ids` with `--metadata <file>` to use the
+real Tuya IDs and names. Metadata is optional and no cloud session is needed.
+
+Review the preview, then repeat the command with `--apply` to append the
+selected new entries, create a private backup and atomically replace the
+config file. The expected-count guard aborts when discovery does not match.
+The backup contains credentials and must be kept private. Restart the
+Tuya child bridge. Existing devices, bridge identities and other settings
+are not changed. Discovery does not send power or colour commands or
+automatically add unknown devices in the background. Hardware testing of
+the new CLI is required.
+
 ## Example platform configuration
 
 Merge these properties into the existing TuyaLan platform. Do not create a
