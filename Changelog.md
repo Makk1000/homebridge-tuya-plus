@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.5 (development)
+
+* Optional per-device JBdusn Bluetooth hue calibration for gateway RGBTWLight devices using HSVBASE64. The empirical curve corrects outgoing hue and inversely maps incoming/cached values. Other formats and devices remain unchanged; brightness-only and saturation-only updates retain the exact wire hue. Standard remains the default. Colour observations are qualitative and the intermediate and pink/red mappings require hardware verification.
+
 ## 4.5.1-makk.4 (development)
 
 * Collapse each device's settings by default in the original Homebridge configuration form. The heading uses the device name, with `New device` as a fallback. Click the heading to expand or collapse its existing fields. No custom settings editor, configuration migration or transport changes.

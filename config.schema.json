@@ -611,6 +611,28 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
               }
             },
+            "colorCalibration": {
+              "type": "string",
+              "title": "Colour calibration",
+              "description": "Optional experimental hue correction for individually addressed JBdusn Bluetooth gateway lights. Leave unset or select Standard for unmodified HSV. Keep Color Function set to HSVBASE64 (or empty). Does not calibrate saturation, brightness or white colour temperature.",
+              "oneOf": [
+                {
+                  "title": "Standard (no correction)",
+                  "enum": [
+                    "standard"
+                  ]
+                },
+                {
+                  "title": "JBdusn Bluetooth (experimental)",
+                  "enum": [
+                    "jbdusn"
+                  ]
+                }
+              ],
+              "condition": {
+                "functionBody": "return !!(model.devices && model.devices[arrayIndices] && model.devices[arrayIndices].type === 'RGBTWLight' && model.devices[arrayIndices].lanSubDevice && model.devices[arrayIndices].lanSubDevice.gatewayId);"
+              }
+            },
             "minBrightness": {
               "type": "integer",
               "placeholder": "1",

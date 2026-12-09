@@ -92,6 +92,35 @@ HomeKit mired range (defaults 140–400). The actual bulb Kelvin endpoints may
 need calibration. Adaptive Lighting is disabled for this experimental
 transport to avoid frequent unconfirmed writes.
 
+## Optional JBdusn Bluetooth hue calibration
+
+Two JBdusn Bluetooth lights showed matching non-linear hue response in
+direct LAN testing: input 15 produced orange, 30 yellow, 120 green, 125–127
+bluish green, 130–137 cyan, 180 light blue, 240 blue and 330 magenta.
+In particular a HomeKit hue of 137 (normally green) produced cyan. The
+packet encoding itself was verified; this is an empirical correction of
+the observed hardware response, not a different colour packet format.
+
+For each affected RGBTWLight gateway child, choose **JBdusn Bluetooth
+(experimental)** in its individual **Colour calibration** setting, or add
+`"colorCalibration": "jbdusn"` to that device's configuration. Keep
+`"colorFunction": "HSVBASE64"` (or omit colorFunction). Leave the setting
+unset or select Standard (`"colorCalibration": "standard"`) on any other
+device. The setting is not shared by the gateway and never inferred from
+a manufacturer name. It applies only to the opt-in gateway RGBTWLight with
+HSVBASE64. It does not change the white mode, saturation or brightness
+scales, the cached wire format, other light types or Galaxy Link.
+
+The piecewise linear forward map includes requested 137 → wire 123,
+requested 150 → wire 127, requested 180 → wire 130 and requested 210 →
+wire 180. The reverse map approximates the HomeKit hue from the wire value.
+Several requested hues may quantize to the same transmitted hue. Dimming
+and saturation-only changes keep the cached wire hue unchanged. Colours
+were described by eye, not measured; the intermediate hues, especially
+pink and the magenta-to-red region, are provisional. No correction is sent
+on startup merely because this setting is enabled. Test on two lights before
+rolling out to more; switch back to Standard if the calibration is unsuitable.
+
 ## State reporting and performance
 
 The tested gateway returns power DP 1 and the online list. It did not return
