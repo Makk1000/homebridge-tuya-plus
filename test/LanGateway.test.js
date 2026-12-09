@@ -131,6 +131,100 @@ describe('shared gateway connection', () => {
         expect(child2.state['1']).toBe(true);
     });
 
+    test('concurrent power sends are paced and complete on independent matching CID reports', async () => {
+        const {gateway, sockets, child1, child2} = fixture;
+        const socket = sockets[0];
+        gateway.maxConcurrentCommands = 2;
+        gateway.gap = 100;
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': true});
+        receive(gateway, socket, CID2, {'1': true});
+        let firstDone = false;
+        const first = child1.setPower(false).then(ok => { firstDone = true; return ok; });
+        const second = child2.setPower(false);
+        expect(latest(gateway, socket).payload.data.cid).toBe(CID1);
+        // A report received before transmission must not complete the queued write.
+        receive(gateway, socket, CID2, {'1': false}, 13);
+        await jest.advanceTimersByTimeAsync(99);
+        expect(latest(gateway, socket).payload.data.cid).toBe(CID1);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(latest(gateway, socket).payload.data.cid).toBe(CID2);
+        receive(gateway, socket, CID2, {'1': true}, 13);
+        expect(gateway.waiters.has(CID2)).toBe(true);
+        receive(gateway, socket, CID2, {'1': false}, 13);
+        expect(await second).toBe(true);
+        expect(firstDone).toBe(false);
+        receive(gateway, socket, CID1, {'1': false}, 13);
+        expect(await first).toBe(true);
+    });
+
+    test('same CID remains ordered while an independent child uses another slot', async () => {
+        const {gateway, sockets, child1, child2} = fixture;
+        const socket = sockets[0];
+        gateway.maxConcurrentCommands = 2;
+        gateway.gap = 100;
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': true});
+        receive(gateway, socket, CID2, {'1': true});
+        const first = child1.setPower(false);
+        const later = child1.setPower(true);
+        const independent = child2.setPower(false);
+        await jest.advanceTimersByTimeAsync(100);
+        expect(latest(gateway, socket).payload.data.cid).toBe(CID2);
+        receive(gateway, socket, CID2, {'1': false}, 13);
+        expect(await independent).toBe(true);
+        await jest.advanceTimersByTimeAsync(100);
+        expect(latest(gateway, socket).payload.data.cid).toBe(CID2);
+        receive(gateway, socket, CID1, {'1': false}, 13);
+        expect(await first).toBe(true);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(latest(gateway, socket).payload.data).toMatchObject({cid: CID1, dps: {'1': true}});
+        receive(gateway, socket, CID1, {'1': true}, 13);
+        expect(await later).toBe(true);
+    });
+
+    test('a slow child retries independently and does not block other confirmations', async () => {
+        const {gateway, sockets, child1, child2} = fixture;
+        const socket = sockets[0];
+        gateway.maxConcurrentCommands = 2;
+        gateway.gap = 100;
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': true});
+        receive(gateway, socket, CID2, {'1': true});
+        const first = child1.setPower(false);
+        const second = child2.setPower(false);
+        await jest.advanceTimersByTimeAsync(100);
+        receive(gateway, socket, CID2, {'1': false}, 13);
+        expect(await second).toBe(true);
+        await jest.advanceTimersByTimeAsync(1700);
+        expect(latest(gateway, socket)).toEqual({cmd: 16, retcode: 0, payload: {cid: CID1}});
+        receive(gateway, socket, CID1, {'1': true}, 16);
+        await jest.advanceTimersByTimeAsync(100);
+        expect(latest(gateway, socket).payload.data).toMatchObject({cid: CID1, dps: {'1': false}});
+        receive(gateway, socket, CID1, {'1': false}, 13);
+        expect(await first).toBe(true);
+    });
+
+    test('disconnect cancels outstanding and paced commands without replay', async () => {
+        const {gateway, sockets, child1, child2} = fixture;
+        const socket = sockets[0];
+        gateway.maxConcurrentCommands = 2;
+        connect(gateway, socket);
+        receive(gateway, socket, CID1, {'1': true});
+        receive(gateway, socket, CID2, {'1': true});
+        const first = child1.setPower(false);
+        const second = child2.setPower(false);
+        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5, 13]);
+        socket.destroy();
+        expect(await first).toBe(false);
+        expect(await second).toBe(false);
+        expect(gateway.waiters.size).toBe(0);
+        expect(gateway.activeJobs.size).toBe(0);
+        await jest.advanceTimersByTimeAsync(1000);
+        connect(gateway, sockets[1]);
+        expect(sockets[1].written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+    });
+
     test('an explicit power request can recover a child that stopped answering polls', async () => {
         const {gateway, sockets, child1, child2} = fixture;
         const socket = sockets[0];

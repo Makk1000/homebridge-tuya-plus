@@ -165,6 +165,38 @@
               },
               "description": "Default: 350. Allowed range: 100–3000. Leave blank to use the default."
             },
+            "maxConcurrentCommands": {
+              "type": "integer",
+              "title": "Maximum concurrent commands",
+              "default": 1,
+              "oneOf": [
+                {
+                  "title": "1 — Sequential (default)",
+                  "enum": [
+                    1
+                  ]
+                },
+                {
+                  "title": "2 — Concurrent",
+                  "enum": [
+                    2
+                  ]
+                },
+                {
+                  "title": "4 — Concurrent",
+                  "enum": [
+                    4
+                  ]
+                },
+                {
+                  "title": "8 — Experimental",
+                  "enum": [
+                    8
+                  ]
+                }
+              ],
+              "description": "Maximum number of distinct child devices with outstanding transactions. Commands for the same child remain ordered. All child frames share the minimum command spacing. Start with 2; increase only after hardware testing."
+            },
             "pollIntervalSeconds": {
               "type": "integer",
               "title": "Power poll interval (seconds)",

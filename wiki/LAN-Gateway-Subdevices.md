@@ -166,13 +166,28 @@ writes even when the gateway had internet access.
   take precedence. First-start defaults are assumptions (white mode, midpoint
   brightness/temperature and a red HSV sample); no settings are sent simply
   to initialize the cache. External Tuya app changes may leave HomeKit stale.
-- One connection per parent, one transaction at a time, CID validation,
-  staggered power polling and online-list queries. The default 350 ms
-  command spacing and 30 s poll interval are starting points, not
-  performance guarantees. Large HomeKit scenes may take longer; tune
-  commandGapMs only after testing. Queued writes expire after 15 s rather
-  than replay stale commands. On disconnect, pending writes fail; reconnect
-  uses a fresh session and queries children. No cached settings are replayed.
+- One connection per parent, with CID validation, staggered power polling
+  and online-list queries. The optional `maxConcurrentCommands` setting
+  accepts 1 (default), 2, 4 or 8 distinct active CIDs; transactions for the
+  same child remain serialized. Every child frame shares the configured
+  minimum command spacing (100–3000 ms, default 350); the next child can
+  transmit before the previous child's acknowledgement arrives. A power
+  response resolves only for a matching CID and requested power value.
+  The response timeout starts on actual transmission. Retries and readbacks
+  are independent per CID. Polls start only while user work is idle;
+  already-running polls can occupy a slot until completion. The default
+  30 s poll interval and spacing are starting points, not performance
+  guarantees. Requests expire after 15 s from enqueue; pending writes
+  fail on disconnect and are never replayed into a new session.
+- For a five-light room experiencing Siri timeouts, first try
+  `maxConcurrentCommands: 2`, `commandGapMs: 100`,
+  `pollIntervalSeconds: 30` and `responseTimeoutMs: 1800`. Repeat on/off
+  commands and inspect physical behavior and Siri responses before trying
+  4, then 8 only if justified. Set concurrency back to 1 if the gateway
+  drops commands or destabilizes. Debug logging includes per-CID queue
+  and total power-confirmation times. These settings do not guarantee
+  HomeKit deadlines; the gateway's concurrent capacity and 32-light
+  performance are not verified.
 - responseTimeoutMs defaults to 1800; commandGapMs and pollIntervalSeconds are
   configurable. A reserved gateway IP is required; the children have no IP.
 

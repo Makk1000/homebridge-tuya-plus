@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.5.1-makk.8 (development)
+
+* Add opt-in per-gateway command concurrency (1, 2, 4 or 8; default 1). Pace all child frames globally, permit outstanding transactions for different CIDs, preserve ordering within a CID, start response timeouts on transmission, and return confirmed power results without a trailing delay. Keep background polls lower priority; they may finish in flight. Retry/read back power independently, reject unconfirmed commands, expire stale work and cancel it on disconnect. Hardware support for overlapping commands is experimental. Add debug timing for power requests.
+
 ## 4.5.1-makk.7 (development)
 
 * Permit an explicit HomeKit On/Off request to an unavailable gateway light while its parent LAN session is ready, even before the first power report after a restart. Normal writes remain gated on reachability; a matching power acknowledgement/readback is required. Prioritize a read-only query for online-but-unavailable children. Never send automatic wake-up commands or replay cached state after a power cut. Based on direct LAN recovery with an explicit power-on command; HomeKit end-to-end recovery still requires hardware verification.
