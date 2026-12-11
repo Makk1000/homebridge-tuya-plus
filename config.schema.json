@@ -397,6 +397,10 @@
                   ]
                 },
                 {
+                  "title": "Dehumidifier",
+                  "enum": ["Dehumidifier"]
+                },
+                {
                   "title": "Presence Sensor (ZY-M100)",
                   "enum": [
                     "OccupancySensor"
@@ -622,6 +626,14 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['TWLight', 'RGBTWLight','RGBTWOutlet', 'FanLight'].includes(model.devices[arrayIndices].type);"
               }
             },
+            "dpNightLight": {
+              "title": "Night light DP",
+              "description": "Optional. A second, separately switched light on the same device (e.g. a ceiling light's night light, often DP 54). Shown as an extra light.",
+              "type": "integer",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['TWLight', 'RGBTWLight'].includes(model.devices[arrayIndices].type);"
+              }
+            },
             "minWhiteColor": {
               "type": "integer",
               "placeholder": "140",
@@ -653,7 +665,7 @@
             "colorFunction": {
               "type": "string",
               "placeholder": "HEXHSB",
-              "description": "HSB, HEXHSB or HSVBASE64 (four-byte Bluetooth HSV; default for gateway RGBTWLight).",
+              "description": "HSB, HEXHSB, JSON or HSVBASE64 (four-byte Bluetooth HSV; default for gateway RGBTWLight).",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWLight','RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
               }
@@ -794,22 +806,110 @@
             },
             "fanSpeedValues": {
               "type": "array",
-              "description": "Ordered string values used by the device for each fan speed (low → high), e.g. [\"low\", \"middle\", \"high\"]. Overrides fanSpeedSteps.",
+              "description": "Ordered string values used by the device for each fan speed (low → high), e.g. [\"low\", \"middle\", \"high\"]. Air conditioners: overrides fanSpeedSteps. Dehumidifiers: overrides minSpeed/maxSpeed. Heat convectors: the heat levels of the rotation-speed DP, spread evenly over the speed slider (replaces cmdLow/cmdHigh).",
               "items": {
                 "type": "string"
               },
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner', 'Convector', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "noChildLock": {
               "type": "boolean",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner', 'Convector'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner', 'Convector', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "minHumidity": {
+              "type": "integer",
+              "title": "Minimum target humidity (%)",
+              "placeholder": "40",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "maxHumidity": {
+              "type": "integer",
+              "title": "Maximum target humidity (%)",
+              "placeholder": "80",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "humiditySteps": {
+              "type": "integer",
+              "title": "Target humidity step (%)",
+              "placeholder": "5",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noSpeed": {
+              "type": "boolean",
+              "title": "No fan-speed control",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "minSpeed": {
+              "type": "integer",
+              "title": "Lowest fan speed value",
+              "placeholder": "1",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "speedSteps": {
+              "type": "integer",
+              "title": "Fan speed step",
+              "placeholder": "1",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpHumidity": {
+              "type": "integer",
+              "title": "Target Humidity DP",
+              "placeholder": "4",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpCurrentHumidity": {
+              "type": "integer",
+              "title": "Current Humidity DP",
+              "placeholder": "104",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpFanSpeed": {
+              "type": "integer",
+              "title": "Fan Speed DP",
+              "placeholder": "6",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpTankState": {
+              "type": "integer",
+              "title": "Water Tank DP",
+              "placeholder": "11",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "noSwing": {
               "type": "boolean",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpSwingMode": {
+              "title": "Swing/oscillation DP",
+              "description": "Data point of the AC's swing control. Leave empty for the default, 104.",
+              "type": "integer",
+              "placeholder": "104",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner'].includes(model.devices[arrayIndices].type);"
               }
@@ -839,7 +939,7 @@
               "type": "integer",
               "placeholder": "7",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'SimpleHeater', 'Fan', 'FanLight'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'SimpleHeater', 'AirConditioner', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpDesiredTemperature": {
@@ -854,7 +954,7 @@
               "title": "Current Temperature DP",
               "placeholder": "3",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'SimpleHeater', 'Fan', 'FanLight'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'SimpleHeater', 'Fan', 'FanLight', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpLightOn": {
@@ -887,26 +987,26 @@
             },
             "dpSwing": {
               "title": "Swing/oscillation DP",
-              "description": "Data point of the fan's oscillation switch (a boolean DP). When set, a Swing (oscillation) control is shown in the Home app. Leave empty if the fan has no oscillation.",
+              "description": "Data point of the oscillation switch (a boolean DP). When set, a Swing (oscillation) control is shown in the Home app. Leave empty if the device has no oscillation.",
               "type": "integer",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan', 'Convector'].includes(model.devices[arrayIndices].type);"
               }
             },
             "swingOnValue": {
               "title": "Swing/oscillation on value",
-              "description": "Value to send to the swing DP to start oscillating, for fans whose oscillation DP is an enum of angles (e.g. 120). Set together with the swing off value. Leave empty for a boolean DP.",
+              "description": "Value to send to the swing DP to start oscillating, for devices whose swing DP is an enum (e.g. 1, or an angle like 120). Set together with the swing off value. Leave empty for a boolean DP.",
               "type": "string",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan', 'AirConditioner'].includes(model.devices[arrayIndices].type);"
               }
             },
             "swingOffValue": {
               "title": "Swing/oscillation off value",
-              "description": "Value of the swing DP that means not oscillating (e.g. OFF). Any other value is shown as oscillating. Set together with the swing on value. Leave empty for a boolean DP.",
+              "description": "Value of the swing DP that means not oscillating (e.g. 0 or OFF). Any other value is shown as oscillating. Set together with the swing on value. Leave empty for a boolean DP.",
               "type": "string",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan', 'AirConditioner'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpSwingVertical": {
@@ -954,7 +1054,7 @@
               "type": "integer",
               "placeholder": "3",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan', 'FanLight'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Fan', 'FanLight', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "fanDefaultSpeed": {
@@ -1045,7 +1145,7 @@
               "type": "integer",
               "placeholder": "6",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpTemperatureDisplayUnits": {
@@ -1065,6 +1165,46 @@
             "cmdHigh": {
               "type": "string",
               "placeholder": "High",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "coolModeValue": {
+              "title": "Cool mode value",
+              "description": "Value of the rotation-speed DP that HomeKit's Cool mode selects, e.g. a fan-only setting (\"off\"). Leave empty if the heater has none.",
+              "type": "string",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "autoModeValue": {
+              "title": "Auto mode value",
+              "description": "Value of the rotation-speed DP that HomeKit's Auto mode selects, e.g. a thermostat-driven setting (\"auto\"). Leave empty if the heater has none.",
+              "type": "string",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "heatModeValue": {
+              "title": "Heat mode value",
+              "description": "Heat level set when switching to HomeKit's Heat mode from Cool or Auto. Defaults to the highest heat level.",
+              "type": "string",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+"powerOnModeValue": {
+              "title": "Power-on mode value",
+              "description": "Level the device is set to whenever it is switched on (from HomeKit, the Tuya app or the device itself), e.g. a heat level or the auto value. A mode picked in HomeKit to switch it on, or a level the device reports with the power on, is kept.",
+              "type": "string",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "swingOnPowerOn": {
+              "title": "Oscillate on power on",
+              "description": "Switch oscillation (dpSwing) on whenever the device is switched on, for devices that turn it off at every power on.",
+              "type": "boolean",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector'].includes(model.devices[arrayIndices].type);"
               }
@@ -1117,6 +1257,42 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
               }
             },
+            "statusOpen": {
+              "type": "string",
+              "title": "Status value: open",
+              "placeholder": "true",
+              "description": "Value the status DP reports when the door is open (true/false, a number, or a word). Generic doors only. Default: true",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "statusClosed": {
+              "type": "string",
+              "title": "Status value: closed",
+              "placeholder": "false",
+              "description": "Value the status DP reports when the door is closed. Generic doors only. Default: false",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "openActionValue": {
+              "type": "string",
+              "title": "Action value: open",
+              "placeholder": "true",
+              "description": "Value written to the action DP to open the door. For a pulse relay that toggles the door, set both action values to true. Generic doors only. Default: true",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "closedActionValue": {
+              "type": "string",
+              "title": "Action value: close",
+              "placeholder": "false",
+              "description": "Value written to the action DP to close the door. Generic doors only. Default: false",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
             "dpOpen": {
               "type": "integer",
               "placeholder": "101",
@@ -1136,7 +1312,7 @@
             "dpStop": {
               "type": "integer",
               "placeholder": "103",
-              "description": "Datapoint identifier for the stop action (used only for the partial-open feature).",
+              "description": "Datapoint identifier for the stop action (used for partial open and stop-before-close).",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
               }
@@ -1144,7 +1320,63 @@
             "dpState": {
               "type": "integer",
               "placeholder": "105",
-              "description": "Datapoint identifier for the reported state. Values 11 (stopped) and 12 (opening/open) are treated as OPEN; 13 (closing/closed) is treated as CLOSED.",
+              "description": "Datapoint identifier for the reported state. Values 11 (stopped) and 12 (opening/open) are treated as OPEN; 13 (closing/closed) is treated as CLOSED. Word values work too: open/opening/stopped are OPEN, closed/closing are CLOSED. Controllers that report distinct open/closed values plus one shared moving value (e.g. 3/4/5) should set stateOpen/stateMoving/stateClosed instead.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "stateOpen": {
+              "type": "integer",
+              "placeholder": "3",
+              "description": "Optional. Value the state DP reports when the gate is fully open. Setting any of stateOpen/stateClosed/stateMoving/stateOpening/stateClosing switches this device to the distinct-endpoint model with native Opening/Closing states (stateOpen/stateClosed default to 3/5; stateMoving defaults to 4 unless stateOpening or stateClosing is set). Leave them all empty to keep the 11/12/13 and word behavior.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "stateMoving": {
+              "type": "integer",
+              "placeholder": "4",
+              "description": "Optional. Value the state DP reports while the gate is moving in either direction, for controllers that share one value. The direction is inferred from the endpoint it left or the last command sent from HomeKit. If your controller reports separate values per direction, set stateOpening/stateClosing instead. Setting any of stateOpen/stateClosed/stateMoving/stateOpening/stateClosing switches this device to the distinct-endpoint model with native Opening/Closing states (stateOpen/stateClosed default to 3/5; stateMoving defaults to 4 unless stateOpening or stateClosing is set). Leave them all empty to keep the 11/12/13 and word behavior.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "stateClosed": {
+              "type": "integer",
+              "placeholder": "5",
+              "description": "Optional. Value the state DP reports when the gate is fully closed. Setting any of stateOpen/stateClosed/stateMoving/stateOpening/stateClosing switches this device to the distinct-endpoint model with native Opening/Closing states (stateOpen/stateClosed default to 3/5; stateMoving defaults to 4 unless stateOpening or stateClosing is set). Leave them all empty to keep the 11/12/13 and word behavior.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "stateOpening": {
+              "type": "integer",
+              "placeholder": "2",
+              "description": "Optional. Value the state DP reports while the gate is opening, for controllers with a separate value per direction. Setting any of stateOpen/stateClosed/stateMoving/stateOpening/stateClosing switches this device to the distinct-endpoint model with native Opening/Closing states (stateOpen/stateClosed default to 3/5; stateMoving defaults to 4 unless stateOpening or stateClosing is set). Leave them all empty to keep the 11/12/13 and word behavior.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "stateClosing": {
+              "type": "integer",
+              "placeholder": "4",
+              "description": "Optional. Value the state DP reports while the gate is closing, for controllers with a separate value per direction. Setting any of stateOpen/stateClosed/stateMoving/stateOpening/stateClosing switches this device to the distinct-endpoint model with native Opening/Closing states (stateOpen/stateClosed default to 3/5; stateMoving defaults to 4 unless stateOpening or stateClosing is set). Leave them all empty to keep the 11/12/13 and word behavior.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpLimitOpen": {
+              "type": "integer",
+              "placeholder": "107",
+              "description": "Optional, advanced. Datapoint of the fully-open limit switch (Tuya code l_open). Only used with stateOpen/stateMoving/stateClosed, and only to recognize the open endpoint before the state DP reports it; it never overrides a definite state value. Verify it reads true only when the gate is fully open on your hardware before setting it.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpLimitClosed": {
+              "type": "integer",
+              "placeholder": "106",
+              "description": "Optional, advanced. Datapoint of the fully-closed limit switch (Tuya code l_close). Only used with stateOpen/stateMoving/stateClosed, and only to recognize the closed endpoint before the state DP reports it; it never overrides a definite state value. Verify it reads true only when the gate is fully closed on your hardware before setting it.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
               }
@@ -1152,7 +1384,7 @@
             "stopBeforeCloseMs": {
               "type": "integer",
               "placeholder": "1500",
-              "description": "Optional. The controller ignores a close command while the gate is actively moving, so unless the state DP already reads 11 (stopped) the plugin sends stop, waits this many milliseconds, then sends close. Tune to roughly how long the gate takes to halt after a stop. Default 1500.",
+              "description": "Optional. The controller ignores a close command while the gate is actively moving, so unless the state DP already reads 11 (stopped) — or the configured stateOpen — the plugin sends stop, waits this many milliseconds, then sends close. Tune to roughly how long the gate takes to halt after a stop. Default 1500.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
               }
@@ -1160,7 +1392,7 @@
             "partialOpenMs": {
               "type": "integer",
               "placeholder": "2000",
-              "description": "Optional. If set, exposes an extra stateful switch that mirrors whether the gate is currently open. Tapping it ON triggers a partial-open (the gate opens and then stops itself this many milliseconds later, leaving the gate partially open). Tapping it OFF triggers a standard full close. Leave empty to skip the switch.",
+              "description": "Optional. If set, exposes an extra stateful switch that is ON while the gate is open, opening or parked part-way. Tapping it ON triggers a partial-open (the gate opens and then stops itself this many milliseconds later, leaving the gate partially open). Tapping it OFF triggers a standard full close. Leave empty to skip the switch.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['SimpleGarageDoor'].includes(model.devices[arrayIndices].type);"
               }

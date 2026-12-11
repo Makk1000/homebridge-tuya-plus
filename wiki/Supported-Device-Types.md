@@ -123,6 +123,12 @@ These are light bulbs that let you control the brightness and tune the bulb's li
     /* Override the default datapoint identifier for color-temperature. Default: "3" */
     "dpColorTemperature": 3,
 
+    /* Optional. A second, separately switched light on the same device, such as
+       the night light / ambient ring of a ceiling light or downlight (Tuya code
+       `switch_night_light`, usually DP 54). Shown as an extra light named
+       "<name> Night Light". */
+    "dpNightLight": 54,
+
     /* Minimum white temperature mired value
        (See https://en.wikipedia.org/wiki/Mired). Default: 0 */
     "minWhiteColor": 140,
@@ -135,7 +141,7 @@ These are light bulbs that let you control the brightness and tune the bulb's li
 ### White and Color Light Bulbs
 These are bulbs that can produce white light as well as colors and allow you to control the brightness. They also let you tune the color-temperature of the white light.
 
-There are two kinds of color devices: (1) the most common ones use 14 characters to represent the color (`HEXHSB`), and (2) others use 12 characters for the color (`HSB`). The `colorFunction` defaults to `HEXHSB` but can be overriden in the config block to properly use the second type.
+There are three kinds of color devices: (1) the most common ones use 14 characters to represent the color (`HEXHSB`), (2) others use 12 characters for the color (`HSB`), and (3) newer ones report a JSON object such as `{"h": 342, "s": 1000, "v": 1000}` (`JSON`). The `colorFunction` defaults to `HEXHSB` but can be overriden in the config block to properly use the second type. JSON colors are recognised automatically and, like `HSB`, default the brightness and white scales to 1000.
 
 It is common for `HEXHSB` devices to use white color temperature and brightness values from 0 to 255 (scale of `255`). It is also common for `HSB` devices to use white color temperature and brightness values from 0 to 1000 (scale of `1000`). If a device doesn't follow these common values, `scaleWhiteColor` and `scaleBrightness` can help.
 
@@ -165,6 +171,12 @@ It is common for `HEXHSB` devices to use white color temperature and brightness 
     /* Override the default datapoint identifier for color. Default: "5" */
     "dpColor": 5,
 
+    /* Optional. A second, separately switched light on the same device, such as
+       the night light / ambient ring of a ceiling light (Tuya code
+       `switch_night_light`, usually DP 54). Shown as an extra light named
+       "<name> Night Light". */
+    "dpNightLight": 54,
+
     /* Override the mode phrases the device uses for white vs colour
        (both "cmdColour" and "cmdColor" spellings are accepted).
        Defaults: "white" / "colour" */
@@ -180,7 +192,7 @@ It is common for `HEXHSB` devices to use white color temperature and brightness 
 
     /* Override the color format (default: HEXHSB)
        Only use if your device is not recognized correctly
-       Using HSB defaults the scale of brightness and white color to 1000 */
+       Using HSB or JSON defaults the scale of brightness and white color to 1000 */
     "colorFunction": "HEXHSB",
 
     /* Override the default brightness scale. Default: 255 (1000 in HSB mode) */
@@ -266,7 +278,7 @@ These devices have cooling and/or heating capabilities; they could also have _dr
 
 Tuya devices don't follow a unified pattern for naming the modes, for example cooling mode is called _COOL_ on Kogan's KAPRA14WFGA but _cold_ on Igenix's IG9901WIFI and most "standard" Tuya AC (category `kt`) firmwares. The phrases are also **case-sensitive**. By default, the plugin uses the phrases _COOL_, _HEAT_ and _AUTO_ while communicating with your device; if your device uses different phrases (a very common case — many ACs report lowercase `cold` / `hot` / `auto` / `wet` / `wind`), override them with `cmdCool`, `cmdHeat` and `cmdAuto`. If the modes don't switch at all, this is almost always the reason.
 
-> **Tip — finding the exact phrases.** The phrases are the raw values of the `mode` data-point (DP `4`). You can read them from the [Tuya IoT Platform](https://iot.tuya.com) → _Cloud → API Explorer → Query Things Data Model_ (or _Get Device Specification_) for your device. For example, a device whose `mode` enum range is `["auto","cold","wet","wind","hot"]` needs `cmdCool: "cold"`, `cmdHeat: "hot"`, `cmdAuto: "auto"`.
+> **Tip — finding the exact phrases.** The phrases are the raw values of the `mode` data-point (DP `4`). You can read them from the [Tuya IoT Platform](https://iot.tuya.com) → _Cloud → API Explorer → Query Things Data Model_ (or _Get Device Specification_) for your device. For example, a device whose `mode` enum range is `["auto","cold","wet","wind","hot"]` needs `cmdCool: "cold"`, `cmdHeat: "hot"`, `cmdAuto: "auto"`. Some devices use numbers instead: if `"0"` is auto, `"1"` is cool and `"4"` is heat, set `cmdCool: "1"`, `cmdHeat: "4"`, `cmdAuto: "0"`.
 
 The fan speed data-point (DP `5`, `windspeed`) is usually an **enum of string values** like `"1"`, `"2"`, `"3"`. Set `fanSpeedSteps` to the number of speeds (e.g. `3`); this both maps HomeKit's 0–100 % slider onto the right number of steps and — importantly — sends the speed as a string, which these firmwares require. Without it the fan may silently ignore speed changes.
 
@@ -332,6 +344,13 @@ Additional parameters can be found in the sample below.
 
     /* This device has no oscillation (swinging) function */
     "noSwing": true,
+
+    /* For ACs whose swing DP is an enum rather than a boolean (e.g. "0" / "1"):
+       the value to send when swing is switched on, and the value that means
+       "not swinging". Any other value is shown as swinging. Set both or neither.
+       Default: true / false */
+    "swingOnValue": "1",
+    "swingOffValue": "0",
 
     /* Minimum temperature supported, in Celsius (°C). Default: 10 */
     "minTemperature": 15,
@@ -424,6 +443,44 @@ If your signature doesn't have a variation of _low_ or _high_, `SimpleHeater` wo
 
     /* Temperature step for the HomeKit slider, in °C. Default: 1 */
     "minTemperatureSteps": 1
+}
+```
+
+#### Fan heaters: more levels, Cool / Auto modes and oscillation
+Some wall-mounted fan heaters put more than _low_ and _high_ on the same data point, e.g. an enum of `"1"` (1000 W), `"2"` (2000 W), `"auto"` (the heater picks the power from its thermostat) and `"off"` (fan only). These optional parameters expose all of them; leave them out and the convector behaves exactly as described above.
+
+* `fanSpeedValues`: the heat levels on `dpRotationSpeed`, low to high. They are spread evenly over the speed slider (with two levels: up to 50% is the first, above 50% the second) and replace `cmdLow`/`cmdHigh`. The slider snaps to the level's position, and reads 0 while the device runs a level that isn't listed (its Cool or Auto mode).
+* `coolModeValue`: the `dpRotationSpeed` value that HomeKit's **Cool** mode selects, typically a fan-only setting.
+* `autoModeValue`: the `dpRotationSpeed` value that HomeKit's **Auto** mode selects, typically a thermostat-driven setting.
+* `heatModeValue`: the heat level set when switching to **Heat** from Cool or Auto. Default: the last `fanSpeedValues` entry (or `cmdHigh`).
+* `dpSwing`: a boolean oscillation data point, shown as the Home app's **Oscillate** switch.
+* `powerOnModeValue`: the `dpRotationSpeed` value set whenever the device is switched on, whatever switched it on (HomeKit, the Tuya app or the device's own button), e.g. a heat level so the heater never starts in fan-only mode. A mode picked in HomeKit to switch it on, or a level the device reports together with the power on, is kept.
+* `swingOnPowerOn`: `true` switches oscillation (`dpSwing`) back on whenever the device is switched on, for heaters that turn it off at every power on. Switching it off in HomeKit afterwards still works.
+
+With `coolModeValue` or `autoModeValue` set, the Home app's mode picker offers them next to Heat. The Home app needs a cooling threshold to draw those modes, so the accessory also exposes one; heaters have a single setpoint, so that threshold is display-only and never sent to the device (in Auto, only the lower handle, the heating threshold, is the real setpoint).
+
+```json5
+{
+    "name": "Bathroom Heater",
+    "type": "Convector",
+    "manufacturer": "Axelair",
+    "model": "Sirocco RSPL2000",
+    "id": "032000123456789abcde",
+    "key": "0123456789abcdef",
+    "dpActive": 1,
+    "dpDesiredTemperature": 2,
+    "dpCurrentTemperature": 3,
+    "dpRotationSpeed": 5,
+    "fanSpeedValues": ["1", "2"],
+    "coolModeValue": "off",
+    "autoModeValue": "auto",
+    "dpSwing": 102,
+    "powerOnModeValue": "2",
+    "swingOnPowerOn": true,
+    "noChildLock": true,
+    "noTemperatureUnit": true,
+    "minTemperature": 10,
+    "maxTemperature": 49
 }
 ```
 
@@ -548,9 +605,22 @@ The default data-points depend on the `manufacturer` you set: `dpAction`/`dpStat
 
     /* If the app reports open when the door is closed,
        and reports closed when it is open */
-    "flipState": true
+    "flipState": true,
+
+    /* Generic doors only: the values the status DP reports for open and
+       closed, if they aren't true/false (e.g. 1/0). Default: true / false */
+    "statusOpen": true,
+    "statusClosed": false,
+
+    /* Generic doors only: the values written to the action DP to open and
+       close. A pulse relay that toggles the door (usually `switch_1` with a
+       separate `doorcontact_state` sensor) takes true for both. Default: true / false */
+    "openActionValue": true,
+    "closedActionValue": false
 }
 ```
+
+When HomeKit asks for a state the door isn't in, the open/close command is always sent, even if the action DP already holds that value (for example a relay left on after the door was moved with its remote). A repeated request for the state the door is already in sends nothing.
 
 **Manufacturer-specific defaults.** Most openers report a plain boolean state on a numeric data-point. Some report string states and use different action/status data-points; set `manufacturer` and the plugin picks sensible defaults for you (each still overridable with `dpAction`/`dpStatus`):
 
@@ -578,6 +648,83 @@ the status DP already reads `11` (stopped, e.g. after a partial-open or an
 external stop, where close is accepted immediately), a close is sent as
 **stop → wait `stopBeforeCloseMs` → close**. There is no obstruction detection.
 
+#### Controllers with distinct open/closed values
+
+Some controllers report a value for each endpoint, plus either one value
+shared by both directions of travel or a separate value per direction. Set
+these device options (they are **values on the state DP**, not DP
+identifiers). For a shared moving value, e.g. `3` open / `4` moving / `5` closed:
+
+```json
+"stateOpen": 3,
+"stateMoving": 4,
+"stateClosed": 5
+```
+
+For a value per direction, e.g. `2` opening / `3` open / `4` closing / `5` closed:
+
+```json
+"stateOpen": 3,
+"stateOpening": 2,
+"stateClosing": 4,
+"stateClosed": 5
+```
+
+Setting any one of them switches the device to this model. `stateOpen` and
+`stateClosed` default to `3`/`5`; `stateMoving` defaults to `4` unless
+`stateOpening` or `stateClosing` is set. All values must differ (an invalid
+value falls back to its default, and duplicates fall back to the 11/12/13
+model, each with a warning in the log). Values not listed — such as a brief
+`11` some controllers report as a close starts — are ignored. Leave them all
+unset to keep the behavior above. To find your controller's values, turn on
+`debug.logStateChanges`, then open and close the gate and watch the state DP.
+
+HomeKit then shows native **Open**, **Closed**, **Opening** and **Closing**
+states. Per-direction values are used as reported. A shared moving value says
+nothing about direction, so the plugin infers it:
+
+| Before | Reported | HomeKit |
+|---|---|---|
+| Fully closed | moving | Opening |
+| Fully open | moving | Closing |
+| Already moving, after a command from HomeKit | moving | the direction of that command |
+| Any | open / closed | Open / Closed |
+
+This works the same whether the gate was moved from HomeKit, a physical remote
+or the Tuya app, and both the current and target door state follow it, so a
+gate opened by a remote can be closed from the Home app straight away. The last
+endpoint is remembered across restarts. What the plugin can't see: a reversal
+or stop made outside HomeKit while the gate is already moving, since the
+controller keeps reporting the same moving value; HomeKit catches up when the
+next endpoint is reported.
+
+A fully open gate is closed directly, a moving gate gets
+**stop → wait `stopBeforeCloseMs` → close**, and a fully closed gate needs no
+command. After a partial open's stop is delivered, HomeKit shows **Stopped**
+(no stopped value has been confirmed on these controllers, so the travel value
+stays as it was). That state is
+remembered across restarts and cleared by the next command or endpoint. From
+there the partial switch OFF or Force Close closes the gate, and Force Open
+resumes opening (the main toggle's target is still Open, so it would only close).
+
+**Limit switches (optional, advanced).** Many of these controllers also expose
+`l_open`/`l_close` limit switch DPs. They are unreliable on some hardware, so
+they are ignored unless you set `dpLimitOpen`/`dpLimitClosed` — and only do
+that after checking in the Tuya app or API that each reads `true` exactly when
+the gate is at that end. When set, an active limit switch is taken as the
+endpoint even if the state DP still reads moving. A definite open/closed state
+value always wins over the limit switches, both switches active at once is
+ignored, and limit switches can't tell a moving gate from one stopped part-way.
+They only take effect together with the state options above.
+
+```json
+"stateOpen": 3,
+"stateMoving": 4,
+"stateClosed": 5,
+"dpLimitClosed": 106,
+"dpLimitOpen": 107
+```
+
 ```json5
 {
     "name": "My Sliding Gate",
@@ -601,17 +748,27 @@ external stop, where close is accepted immediately), a close is sent as
 
     /* Override the default datapoint identifier for the reported state.
        11 (stopped) and 12 (opening/open) are treated as OPEN; 13
-       (closing/closed) is treated as CLOSED. */
+       (closing/closed) is treated as CLOSED. Word values are understood too:
+       "open"/"opening"/"stopped" are OPEN, "closed"/"closing" are CLOSED
+       (e.g. a controller whose Tuya `status` DP is 124). */
     "dpState": 105,
 
+    /* Optional. For controllers with distinct open/closed values and one
+       shared moving value — see "Controllers with distinct open/closed
+       values" above. Leave unset for 11/12/13 or word controllers. */
+    "stateOpen": 3,
+    "stateMoving": 4,
+    "stateClosed": 5,
+
     /* Optional. The controller ignores a close while the gate is moving,
-       so unless the state DP already reads 11 (stopped) the plugin sends
+       so unless the state DP already reads 11 (stopped), or stateOpen,
+       the plugin sends
        stop, waits this many milliseconds, then sends close. Tune to about
        how long the gate takes to halt after a stop. Default 1500. */
     "stopBeforeCloseMs": 1500,
 
-    /* Optional. If set, exposes an extra stateful switch that mirrors
-       whether the gate is currently open in HomeKit's view. Tapping it
+    /* Optional. If set, exposes an extra stateful switch that is ON while
+       the gate is open, opening or parked part-way. Tapping it
        ON triggers a partial-open: the gate opens and then stops itself
        this many milliseconds after it actually starts moving, leaving the
        gate partially open. Tapping it OFF triggers a standard full close.
@@ -752,7 +909,7 @@ These are blinds or roller shades that natively report their current position an
 ### Outlets with White and Color Lights
 These are plugs with a single outlet that that have controllable white and colored LEDs on them.
 
-There are two kinds of color devices: (1) the most common ones use 14 characters to represent the color (`HEXHSB`), and (2) others use 12 characters for the color (`HSB`). The `colorFunction` defaults to `HEXHSB` but can be overriden in the config block to properly use the second type.
+There are three kinds of color devices: (1) the most common ones use 14 characters to represent the color (`HEXHSB`), (2) others use 12 characters for the color (`HSB`), and (3) newer ones report a JSON object such as `{"h": 342, "s": 1000, "v": 1000}` (`JSON`). The `colorFunction` defaults to `HEXHSB` but can be overriden in the config block to properly use the second type. JSON colors are recognised automatically and, like `HSB`, default the brightness and white scales to 1000.
 
 It is common for `HEXHSB` devices to use white color temperature and brightness values from 0 to 255 (scale of `255`). It is also common for `HSB` devices to use white color temperature and brightness values from 0 to 1000 (scale of `1000`). If a device doesn't follow these common values, `scaleWhiteColor` and `scaleBrightness` can help.
 
@@ -823,7 +980,7 @@ It is common for `HEXHSB` devices to use white color temperature and brightness 
 
     /* Override the color format (default: HEXHSB)
        Only use if your device is not recognized correctly
-       Using HSB defaults the scale of brightness and white color to 1000 */
+       Using HSB or JSON defaults the scale of brightness and white color to 1000 */
     "colorFunction": "HEXHSB",
 
     /* Override the default brightness scale. Default: 255 (1000 in HSB mode) */
@@ -904,6 +1061,8 @@ Every option below is optional — the defaults match a common 3-speed fan. The 
     "noDirection": true
 }
 ```
+
+Standing and tower fans (Tuya category `fs`) commonly use DP `2` as a mode enum (e.g. `"0"` normal / `"1"` nature / `"2"` sleep) rather than a direction. The `Fan` type's default `dpFanDirection` is `2`, so writing forward/reverse into it can make the fan reject commands, including "turn off". Set `"noDirection": true` for those fans. Their oscillation DP is often an enum too (e.g. `"0"`/`"1"`), so set `swingOnValue`/`swingOffValue` as well.
 
 ### Smart Fan with Light
 These are accessories that combine fan and lighting control in one device. Supported features include on/off switching, speed control, direction control (forward/reverse), as well as light power, brightness, and color temperature controls. There are multiple kinds of devices with different speed and light control capabilities.
@@ -1209,7 +1368,7 @@ Air purifiers exposed as a HomeKit Air Purifier with on/off, an auto mode, fan-s
 ```
 
 ### Dehumidifiers
-Dehumidifiers exposed as a HomeKit Humidifier/Dehumidifier with a target-humidity slider and optional fan-speed and child-lock controls. The data-points are fixed; only the options below are configurable.
+Dehumidifiers exposed as a HomeKit Humidifier/Dehumidifier with a target-humidity slider, current humidity and temperature, and optional fan-speed and child-lock controls. The data-points default to the values below and can each be overridden for devices that number them differently.
 
 ```json5
 {
@@ -1237,12 +1396,45 @@ Dehumidifiers exposed as a HomeKit Humidifier/Dehumidifier with a target-humidit
     "maxSpeed": 2,
     "speedSteps": 1,
 
+    /* For devices whose fan speed is a word rather than a number: the values,
+       lowest first. The slider then has one stop per value and minSpeed /
+       maxSpeed / speedSteps are ignored. */
+    "fanSpeedValues": ["low", "high"],
+
     /* This device has no child-lock data-point — hides the lock control entirely. Default: false */
     "noChildLock": true,
 
     /* Keep the child-lock control visible but make toggling it a no-op
        (useful if the device exposes the lock DP but doesn't honour writes). Default: false */
-    "noLock": true
+    "noLock": true,
+
+    /* Data-point overrides. Defaults shown. The older `dps<Name>` spelling
+       (e.g. "dpsHumidity") is still accepted. */
+    "dpActive": 1,
+    "dpHumidity": 4,              /* target humidity */
+    "dpFanSpeed": 6,
+    "dpChildLock": 7,
+    "dpTankState": 11,
+    "dpCurrentTemperature": 103,
+    "dpCurrentHumidity": 104
+}
+```
+
+For example, a Pro Breeze 20L compressor dehumidifier reports power on DP 1, target humidity (30–80%) on 2, fan speed as `"low"`/`"high"` on 4, room humidity on 6, room temperature on 7 and child lock on 16:
+
+```json5
+{
+    "name": "Dehumidifier",
+    "type": "Dehumidifier",
+    "id": "032000123456789abcde",
+    "key": "0123456789abcdef",
+    "minHumidity": 30,
+    "dpHumidity": 2,
+    "dpFanSpeed": 4,
+    "fanSpeedValues": ["low", "high"],
+    "dpCurrentHumidity": 6,
+    "dpCurrentTemperature": 7,
+    "dpChildLock": 16
 }
 ```
 
