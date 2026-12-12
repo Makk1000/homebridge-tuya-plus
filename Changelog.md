@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file. This project uses [semantic versioning](https://semver.org/).
 
+## 4.9.0-makk.1 (development)
+
+* Merge upstream v4.9.0 and retain local Bluetooth gateway support, including HSVBASE64 alongside upstream JSON colour handling.
+
+## 4.5.1-makk.9 (development)
+
+* Add local gateway discovery and reviewed batch import via `tuya-lan-gateway-find`. Read-only preview by default; explicit profile and identity choice; preserve existing CIDs, names and IDs; optionally import Tuya metadata or assign stable local IDs. Require explicit selection and support an expected-count guard. Apply creates a private backup and refuses stale config. No lighting commands or runtime transport changes.
+
+## 4.5.1-makk.8 (development)
+
+* Add opt-in per-gateway command concurrency (1, 2, 4 or 8; default 1). Pace all child frames globally, permit outstanding transactions for different CIDs, preserve ordering within a CID, start response timeouts on transmission, and return confirmed power results without a trailing delay. Keep background polls lower priority; they may finish in flight. Retry/read back power independently, reject unconfirmed commands, expire stale work and cancel it on disconnect. Hardware support for overlapping commands is experimental. Add debug timing for power requests.
+
+## 4.5.1-makk.7 (development)
+
+* Permit an explicit HomeKit On/Off request to an unavailable gateway light while its parent LAN session is ready, even before the first power report after a restart. Normal writes remain gated on reachability; a matching power acknowledgement/readback is required. Prioritize a read-only query for online-but-unavailable children. Never send automatic wake-up commands or replay cached state after a power cut. Based on direct LAN recovery with an explicit power-on command; HomeKit end-to-end recovery still requires hardware verification.
+
+## 4.5.1-makk.6 (development)
+
+* Use native numeric input fields instead of sliders for gateway command spacing, power polling interval and power response timeout. Keep the existing integer ranges and runtime defaults; document these beside each field. Mask the gateway local key using the native password widget. No transport, configuration identity or colour calibration changes.
+
+## 4.5.1-makk.5 (development)
+
+* Optional per-device JBdusn Bluetooth hue calibration for gateway RGBTWLight devices using HSVBASE64. The empirical curve corrects outgoing hue and inversely maps incoming/cached values. Other formats and devices remain unchanged; brightness-only and saturation-only updates retain the exact wire hue. Standard remains the default. Colour observations are qualitative and the intermediate and pink/red mappings require hardware verification.
+
+## 4.5.1-makk.4 (development)
+
+* Collapse each device's settings by default in the original Homebridge configuration form. The heading uses the device name, with `New device` as a fallback. Click the heading to expand or collapse its existing fields. No custom settings editor, configuration migration or transport changes.
+
+## 4.5.1-makk.3 (development)
+
+* Revert the separate Gateway lights editor introduced in 4.5.1-makk.2 at the user's request. Restore the original device settings form and manual parent gateway ID entry. Retain local gateway sub-device control and the existing package and accessory identities.
+
 ## Unreleased
 
 * [+] **WledDimmer: optional `ignoreBrightness` for on/off switches.** Set `"ignoreBrightness": true` together with `syncBrightnessToWled` when the Tuya device is only a power switch (no brightness data point) but HomeKit brightness should still drive WLED. The plugin never reads or writes `dpBrightness`, so it no longer forces that data point to 100% or treats it as a dimmer level. Default remains off, so existing dimmers are unchanged.
