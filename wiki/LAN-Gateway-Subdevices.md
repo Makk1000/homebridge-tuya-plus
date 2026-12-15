@@ -19,8 +19,12 @@ and two Bluetooth lights (product ID heflj0rj) were verified with TinyTuya:
   temperature uses 0–1000. The lights' limited minimum dimming is native.
 
 Those are **proof-of-concept hardware tests**, not tests of this Node/Homebridge
-implementation. This branch initially supports protocol 3.4 only and
-SimpleLight and RGBTWLight (HSVBASE64). Other gateways, Zigbee, 3.3/3.5,
+implementation. Select the protocol advertised by each gateway in Local gateways.
+The default is 3.4. A 3.5 gateway with the same product ID reported two online
+children through TinyTuya. Verify discovery with the child bridge stopped using
+`tuya-lan-gateway-find --gateway <IP> --json` before adding lights. Restart the
+bridge afterwards. Keep existing accessory IDs when moving lights.
+This branch supports SimpleLight and RGBTWLight (HSVBASE64). Zigbee, 3.3,
 32-light performance, gateway restart recovery on hardware and full HomeKit
 operation are not established. The transport is separate from the existing
 direct-device and Galaxy Link transports.

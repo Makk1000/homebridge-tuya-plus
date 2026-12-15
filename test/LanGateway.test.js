@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const EventEmitter = require('events');
-const {LanGateway, encodeFrame, decodeFrame, deriveSessionKey, controlPayload, queryPayload, childReport} = require('../lib/LanGateway');
+const {LanGateway, encodeFrame35, decodeFrame35, encodeFrame, decodeFrame, deriveSessionKey, controlPayload, queryPayload, childReport} = require('../lib/LanGateway');
 const LanGatewayDevice = require('../lib/LanGatewayDevice');
 const BaseAccessory = require('../lib/BaseAccessory');
 
@@ -32,10 +32,10 @@ class SocketStub extends EventEmitter {
 }
 
 const makeLog = () => ({debug: jest.fn()});
-const setup = () => {
+const setup = (version) => {
     const sockets = [];
     const gateway = new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(),
-        version: '3.4', commandGapMs: 350}, makeLog(), () => {
+        version, commandGapMs: 350}, makeLog(), () => {
         const socket = new SocketStub();
         sockets.push(socket);
         return socket;
@@ -56,21 +56,21 @@ const connect = (gateway, socket) => {
     const remote = Buffer.alloc(16, 42);
     const nonce = Buffer.from(gateway.localNonce);
     const mac = crypto.createHmac('sha256', KEY).update(nonce).digest();
-    const frame = encodeFrame(KEY, 1, 4, Buffer.concat([remote, mac]), 0);
+    const frame = (gateway.version === '3.5' ? encodeFrame35 : encodeFrame)(KEY, 1, 4, Buffer.concat([remote, mac]), 0);
     // Real TCP connections may split frames at any byte boundary.
     socket.emit('data', frame.subarray(0, 3));
     socket.emit('data', frame.subarray(3, 26));
     socket.emit('data', frame.subarray(26));
     expect(gateway.ready).toBe(true);
-    expect(gateway.sessionKey).toEqual(deriveSessionKey(KEY, nonce, remote));
-    expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+    expect(gateway.sessionKey).toEqual(deriveSessionKey(KEY, nonce, remote, gateway.version));
+    expect(socket.written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5]);
 };
 
 const receive = (gateway, socket, cid, dps, cmd = 8) => {
-    socket.emit('data', encodeFrame(gateway.sessionKey, 12, cmd,
+    socket.emit('data', (gateway.version === '3.5' ? encodeFrame35 : encodeFrame)(gateway.sessionKey, 12, cmd,
         {protocol: 4, t: 1, data: {cid, dps}}, 0));
 };
-const latest = (gateway, socket) => decodeFrame(gateway.sessionKey, socket.written.at(-1));
+const latest = (gateway, socket) => (gateway.version === '3.5' ? decodeFrame35 : decodeFrame)(gateway.sessionKey, socket.written.at(-1));
 
 describe('Tuya 3.4 gateway framing', () => {
     test('child control and query envelopes match the verified CID transport', () => {
@@ -93,15 +93,15 @@ describe('Tuya 3.4 gateway framing', () => {
 
     test('does not start with invalid configuration', () => {
         expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: 'short'}, makeLog())).toThrow();
-        expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(), version: '3.5'}, makeLog())).toThrow();
+        expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(), version: '3.3'}, makeLog())).toThrow();
     });
 });
 
-describe('shared gateway connection', () => {
+describe.each(['3.4', '3.5'])('shared gateway connection %s', version => {
     let fixture;
     beforeEach(() => {
         jest.useFakeTimers();
-        fixture = setup();
+        fixture = setup(version);
     });
     afterEach(() => {
         fixture.gateway.stop();
@@ -214,7 +214,7 @@ describe('shared gateway connection', () => {
         receive(gateway, socket, CID2, {'1': true});
         const first = child1.setPower(false);
         const second = child2.setPower(false);
-        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5, 13]);
+        expect(socket.written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5, 13]);
         socket.destroy();
         expect(await first).toBe(false);
         expect(await second).toBe(false);
@@ -222,7 +222,7 @@ describe('shared gateway connection', () => {
         expect(gateway.activeJobs.size).toBe(0);
         await jest.advanceTimersByTimeAsync(1000);
         connect(gateway, sockets[1]);
-        expect(sockets[1].written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+        expect(sockets[1].written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5]);
     });
 
     test('an explicit power request can recover a child that stopped answering polls', async () => {
@@ -236,7 +236,7 @@ describe('shared gateway connection', () => {
         expect(await child1.update({'1': true})).toBe(false);
         expect(await child1.update({'11': 'AHhkMg=='})).toBe(false);
         expect(await gateway.write(child1, {'1': true, '11': 'AHhkMg=='}, true)).toBe(false);
-        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+        expect(socket.written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5]);
 
         const recovery = child1.setPower(true);
         expect(latest(gateway, socket).payload.data).toMatchObject({cid: CID1, dps: {'1': true}});
@@ -280,7 +280,7 @@ describe('shared gateway connection', () => {
             data: {online: [CID1], offline: []}}});
         expect(child1.connected).toBe(false);
         expect(child1.nextPoll).toBeLessThanOrEqual(Date.now());
-        expect(socket.written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+        expect(socket.written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5]);
     });
 
     test('queries power when the write acknowledgement is absent', async () => {
@@ -343,7 +343,7 @@ describe('shared gateway connection', () => {
         expect(child1.confirmed.has('1')).toBe(false);
         receive(gateway, sockets[1], CID1, {'1': true});
         expect(child1.connected).toBe(true);
-        expect(sockets[1].written.map(packet => packet.readUInt32BE(8))).toEqual([3, 5]);
+        expect(sockets[1].written.map(packet => packet.readUInt32BE(gateway.version === '3.5' ? 10 : 8))).toEqual([3, 5]);
     });
 });
 
@@ -402,4 +402,43 @@ describe('gateway cache and RGB conversion', () => {
         expect(accessory.convertColorTemperatureFromHomeKitToTuya(140)).toBe(1000);
         expect(accessory.convertColorTemperatureFromTuyaToHomeKit(0)).toBe(400);
     });
+});
+
+test('3.5 matches independent Python AESGCM session and report vectors', () => {
+    const local = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+    expect(deriveSessionKey(KEY, local, Buffer.alloc(16, 42), '3.5').toString('hex'))
+        .toBe('d714ec34305b171bca05273be6bc9408');
+    const packet = Buffer.from('000066990000000000040000004000000069000102030405060708090a0bfd3fc41d6556495399727e6aa5b98a0f73a2359e62c515241905839d8af4d8183f63c09c959ef7b51e058bbc1a0c29404158720c5b1f2f1f6cccaa5e1c2ff368df289f2362be2fcca4b1fdeae21919a546d67308fbc9e0f2fc68e4fb1400009966', 'hex');
+    expect(decodeFrame35(KEY, packet)).toEqual({cmd: 64, retcode: 0,
+        payload: {reqType: 'subdev_online_stat_report', data: {online: [], offline: []}}});
+    packet[9] ^= 1;
+    expect(() => decodeFrame35(KEY, packet)).toThrow('authentication');
+});
+
+test('two concurrent gateways isolate their sessions and CID lists', async () => {
+    jest.useFakeTimers();
+    const first = setup('3.4'), second = setup('3.5');
+    try {
+        const report = jest.fn();
+        first.gateway.on('subdevices', report);
+        second.gateway.on('subdevices', report);
+        for (const {gateway, sockets} of [first, second]) {
+            gateway.start();
+            connect(gateway, sockets[0]);
+        }
+        await jest.advanceTimersByTimeAsync(500);
+        const socket = second.sockets[0];
+        expect(latest(second.gateway, socket)).toMatchObject({cmd: 64, payload: {reqType: 'subdev_online_stat_query'}});
+        const data = {online: [CID1, CID2], offline: []};
+        const key = second.gateway.sessionKey;
+        socket.emit('data', Buffer.concat([encodeFrame35(key, 2, 9, Buffer.alloc(0), 0),
+            encodeFrame35(key, 3, 64, {reqType: 'subdev_online_stat_report', data}, 0)]));
+        expect(report).toHaveBeenCalledWith(data);
+        expect(report).toHaveBeenCalledTimes(1);
+        expect(first.gateway.ready).toBe(true);
+    } finally {
+        first.gateway.stop();
+        second.gateway.stop();
+        jest.useRealTimers();
+    }
 });

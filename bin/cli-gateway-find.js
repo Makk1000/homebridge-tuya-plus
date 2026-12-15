@@ -10,7 +10,7 @@ const count = s => {
     return Number(s);
 };
 async function main() {
-    program.name('tuya-lan-gateway-find').description('Discover local 3.4 gateway children and optionally import selected lights.')
+    program.name('tuya-lan-gateway-find').description('Discover local 3.4 and 3.5 gateway children and optionally import selected lights.')
         .option('--config <path>', 'Homebridge config.json')
         .option('--gateway <id or IP>', 'Select a configured gateway')
         .option('--profile <type>', 'Explicit profile: jbdusn, rgbtw or simple')

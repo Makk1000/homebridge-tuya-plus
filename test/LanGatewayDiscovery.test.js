@@ -71,3 +71,16 @@ test('writes private backup, appends entries and refuses stale config', () => {
         expect(() => writeConfig(file, original, config)).toThrow('changed since discovery');
     } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
+
+test.each([
+    [{}, /No TCP connection/],
+    [{discoveryStage: 'connected'}, /handshake did not complete/],
+    [{handshakeRejected: true}, /Invalid handshake response/],
+    [{ready: true}, /Handshake succeeded/]
+])('discovery distinguishes connection stages %j', async (state, message) => {
+    const stub = Object.assign(new EventEmitter(), state);
+    stub.start = () => { if (stub.ready) stub.emit('ready'); };
+    stub.stop = jest.fn();
+    await expect(discoverGateway({}, {createGateway: () => stub, timeoutMs: 5})).rejects.toThrow(message);
+    expect(stub.stop).toHaveBeenCalledTimes(1);
+});
