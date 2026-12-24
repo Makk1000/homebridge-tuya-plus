@@ -24,10 +24,43 @@ The default is 3.4. A 3.5 gateway with the same product ID reported two online
 children through TinyTuya. Verify discovery with the child bridge stopped using
 `tuya-lan-gateway-find --gateway <IP> --json` before adding lights. Restart the
 bridge afterwards. Keep existing accessory IDs when moving lights.
-This branch supports SimpleLight and RGBTWLight (HSVBASE64). Zigbee, 3.3,
+This branch supports SimpleDimmer, SimpleLight and RGBTWLight (HSVBASE64).
 32-light performance, gateway restart recovery on hardware and full HomeKit
 operation are not established. The transport is separate from the existing
 direct-device and Galaxy Link transports.
+
+## ZemiSmart 3.3 Zigbee dimmers
+
+TinyTuya 1.22.0 hardware tests with the gateway offline from the internet
+confirmed power, retained brightness and levels of 251, 502, 749 and 996.
+The Node plugin needs separate hardware validation. The minimum of 10 is
+a configurable scaling assumption. The lowest tested setting was 25%.
+
+Back up Homebridge. Add one entry to the existing TuyaLan **lanGateways**
+array, substituting the gateway details locally.
+
+    {"id":"example_hub","ip":"192.0.2.50","key":"0123456789abcdef","version":"3.3"}
+
+Append only the desired dimmer to **devices**. Preserve existing entries.
+
+    {
+      "name":"Example Dimmer","type":"SimpleDimmer","id":"example_child",
+      "lanSubDevice":{"gatewayId":"example_hub","cid":"0011223344556677"},
+      "dpPower":1,"dpBrightness":3,"minBrightness":10,"scaleBrightness":1000
+    }
+
+Enter node_id manually. Online-list discovery timed out on this hub, so
+3.3 skips that query. Leave the child's key and IP empty. Each dimmer
+needs a boolean power and numeric brightness report to initialise.
+Reports merge by CID and DP. A brightness write waits for a matching
+report within 1% of scale or polls for a fresh reading. Unsolicited
+reports update HomeKit, with polling as a fallback (30 seconds by default).
+
+Keep the existing bridge pairing. Avoid exposing a second copy of the
+same dimmer through another plugin. Record any scene and automation
+references before migrating. Restart the Tuya child bridge and check power,
+brightness and physical changes. To revert, remove only the new child
+and any unused gateway entry, then restore the original accessory route.
 
 ## Obtain identifiers
 
@@ -42,7 +75,7 @@ direct-device and Galaxy Link transports.
    accessory identity; the CID routes LAN commands. The gateway reports CIDs
    but not enough metadata to construct HomeKit accessories automatically.
 
-## Local discovery and batch import
+## Local discovery and batch import (3.4 and 3.5)
 
 Stop the Tuya child bridge to avoid simultaneous gateway connections. Run
 the following as the owner of Homebridge's config, without sudo. Do not edit
@@ -190,7 +223,7 @@ unverified on the hardware.
 
 ## State reporting and performance
 
-The tested gateway returns power DP 1 and the online list. It did not return
+The tested SENCKIT gateway returns power DP 1 and the online list. It did not return
 other DPs from ordinary or extended queries or unsolicited monitoring.
 Brightness, colour and mode commands physically worked but returned no
 explicit DP acknowledgement. The Tuya app did not update following LAN
@@ -199,14 +232,14 @@ writes even when the gateway had internet access.
 - A power write waits for a matching CID/state report or a power query, with
   one bounded retry. Child power is obtained from the gateway, not fabricated
   from a cache. External app power reconciliation remains unverified.
-- Non-power values are **optimistic** after an accepted socket write, not
+- For RGBTWLight, non-power values are **optimistic** after an accepted socket write, not
   confirmed physical states. The last commanded/reported values persist in
   Homebridge accessory context, without credentials. Received valid reports
   take precedence. First-start defaults are assumptions (white mode, midpoint
   brightness/temperature and a red HSV sample); no settings are sent simply
   to initialize the cache. External Tuya app changes may leave HomeKit stale.
 - One connection per parent, with CID validation, staggered power polling
-  and online-list queries. The optional `maxConcurrentCommands` setting
+  and online-list queries on 3.4/3.5. The optional `maxConcurrentCommands` setting
   accepts 1 (default), 2, 4 or 8 distinct active CIDs; transactions for the
   same child remain serialized. Every child frame shares the configured
   minimum command spacing (100–3000 ms, default 350); the next child can

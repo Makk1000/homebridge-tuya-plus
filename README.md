@@ -338,4 +338,4 @@ More Homebridge plugins by the maintainer:
 
 ### Experimental local gateway sub-devices
 
-See [Local gateway sub-devices](wiki/LAN-Gateway-Subdevices.md) for individually addressed Tuya 3.4 and 3.5 gateway lights, including Bluetooth RGB/CCT lights. This experimental feature is separate from Galaxy Link LAN groups.
+See [Local gateway sub-devices](wiki/LAN-Gateway-Subdevices.md) for individually addressed Tuya 3.3 Zigbee dimmers and 3.4/3.5 gateway lights, including Bluetooth RGB/CCT lights. This experimental feature is separate from Galaxy Link LAN groups.

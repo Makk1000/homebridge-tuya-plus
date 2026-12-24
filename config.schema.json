@@ -119,7 +119,7 @@
       },
       "lanGateways": {
         "type": "array",
-        "title": "Local 3.4 and 3.5 gateways (experimental)",
+        "title": "Local 3.3, 3.4 and 3.5 gateways (experimental)",
         "description": "One entry per fixed-IP parent gateway; sub-devices refer to it by ID. No Tuya Cloud is needed at runtime.",
         "items": {
           "type": "object",
@@ -150,6 +150,7 @@
               "type": "string",
               "title": "Protocol",
               "enum": [
+                "3.3",
                 "3.4",
                 "3.5"
               ],
@@ -527,13 +528,13 @@
             "lanSubDevice": {
               "type": "object",
               "title": "Local gateway sub-device (experimental)",
-              "description": "For individually addressed gateway lights. Enter the parent's ID and the child's node_id (CID); leave the child's key/IP empty. RGBTWLight defaults to HSVBASE64, DPs 1/2/3/4/11.",
+              "description": "Gateway SimpleDimmer defaults to power DP 1, brightness DP 3 and range 10–1000. Enter the parent's ID and the child's node_id (CID); leave the child's key/IP empty. RGBTWLight defaults to HSVBASE64, DPs 1/2/3/4/11.",
               "required": [
                 "gatewayId",
                 "cid"
               ],
               "condition": {
-                "functionBody": "return !!(model && model.devices && model.devices[arrayIndices] && ['SimpleLight', 'RGBTWLight'].includes(model.devices[arrayIndices].type));"
+                "functionBody": "return !!(model && model.devices && model.devices[arrayIndices] && ['SimpleLight', 'RGBTWLight', 'SimpleDimmer'].includes(model.devices[arrayIndices].type));"
               },
               "properties": {
                 "gatewayId": {

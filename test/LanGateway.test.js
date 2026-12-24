@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const EventEmitter = require('events');
-const {LanGateway, encodeFrame35, decodeFrame35, encodeFrame, decodeFrame, deriveSessionKey, controlPayload, queryPayload, childReport} = require('../lib/LanGateway');
+const {LanGateway, encodeFrame33, decodeFrame33, encodeFrame35, decodeFrame35, encodeFrame, decodeFrame, deriveSessionKey, controlPayload, queryPayload, childReport} = require('../lib/LanGateway');
 const LanGatewayDevice = require('../lib/LanGatewayDevice');
 const BaseAccessory = require('../lib/BaseAccessory');
 
@@ -93,7 +93,7 @@ describe('Tuya 3.4 gateway framing', () => {
 
     test('does not start with invalid configuration', () => {
         expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: 'short'}, makeLog())).toThrow();
-        expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(), version: '3.3'}, makeLog())).toThrow();
+        expect(() => new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(), version: '3.2'}, makeLog())).toThrow();
     });
 });
 
@@ -441,4 +441,97 @@ test('two concurrent gateways isolate their sessions and CID lists', async () =>
         second.gateway.stop();
         jest.useRealTimers();
     }
+});
+
+describe('3.3 Zigbee dimmer', () => {
+    let gateway, socket, dimmer;
+    const report = (dps, cid = CID1) => socket.emit('data', encodeFrame33(KEY, 10, 8, {cid, dps}, 0));
+    beforeEach(() => {
+        jest.useFakeTimers().setSystemTime(1700000000000);
+        socket = new SocketStub();
+        gateway = new LanGateway({id: GATEWAY, ip: '192.0.2.10', key: KEY.toString(), version: '3.3'},
+            makeLog(), () => socket);
+        dimmer = new LanGatewayDevice({type: 'SimpleDimmer', lanSubDevice: {cid: CID1}}, gateway, makeLog());
+        dimmer._connect();
+        socket.emit('connect');
+    });
+    afterEach(() => {
+        gateway.stop();
+        jest.useRealTimers();
+    });
+
+    test('matches TinyTuya 1.22.0 query and write bytes, including the timestamp and CID', async () => {
+        await jest.advanceTimersByTimeAsync(250);
+        expect(socket.written).toHaveLength(1);
+        expect(socket.written[0].toString('hex')).toBe('000055aa000000010000000a000000386ac9b21ef173eaf1d1ddff9c009d33f07eee36e98105ca84366568b85eeefd0587f02b0b33d9286c4ca28bedd4ab806ee17274ea0000aa55');
+        report({1: true, 3: 251});
+        const pending = dimmer.update({3: 750});
+        await jest.advanceTimersByTimeAsync(350);
+        expect(socket.written[1].toString('hex')).toBe('000055aa000000020000000700000057332e330000000000000000000000006ac9b21ef173eaf1d1ddff9c009d33f07eee36e98105ca84366568b85eeefd05d4c709123fd9bdadf38856be69dc3eec3ba7314b8cb3898f5c39d6d37c12685e2220fb750000aa55');
+        report({3: 749});
+        await expect(pending).resolves.toBe(true);
+    });
+
+    test('partial reports, a different CID and intermediate levels cannot complete a fade', async () => {
+        report({1: true});
+        expect(dimmer.registered).toBe(false);
+        report({3: 251});
+        expect(dimmer.registered).toBe(true);
+        const pending = dimmer.update({3: 1000});
+        await jest.advanceTimersByTimeAsync(1);
+        report({3: 996}, CID2);
+        for (const level of [471, 439, 435, 443, 341, 435]) report({3: level});
+        expect(gateway.waiters.has(CID1)).toBe(true);
+        report({3: 996});
+        await expect(pending).resolves.toBe(true);
+        expect(dimmer.state).toEqual({1: true, 3: 996});
+        const change = jest.fn();
+        dimmer.on('change', change);
+        report({1: false});
+        expect(change).toHaveBeenCalledWith({1: false}, {1: false, 3: 996});
+    });
+
+    test('maps all measured levels and forwards physical changes to HomeKit', () => {
+        const Dimmer = require('../lib/SimpleDimmerAccessory');
+        const {makeMockPlatform, makeMockAccessory} = require('./support/mocks');
+        const accessory = new Dimmer(makeMockPlatform(), makeMockAccessory(), dimmer);
+        report({1: true, 3: 251});
+        for (const [raw, percent] of [[996, 100], [749, 75], [502, 50], [251, 25]]) {
+            report({3: raw});
+            expect(accessory.getBrightness()).toBe(percent);
+            expect(accessory._characteristicBrightness.updateValue).toHaveBeenLastCalledWith(percent);
+        }
+        report({1: false});
+        expect(accessory._characteristicOn.updateValue).toHaveBeenLastCalledWith(false);
+    });
+
+    test('confirms power and retains brightness', async () => {
+        report({1: true, 3: 251});
+        for (const power of [false, true]) {
+            const pending = dimmer.setPower(power);
+            await jest.advanceTimersByTimeAsync(350);
+            expect(decodeFrame33(KEY, socket.written.at(-1))).toMatchObject({cmd: 7, payload: {cid: CID1, dps: {1: power}}});
+            report({1: power, 3: 251});
+            await expect(pending).resolves.toBe(true);
+            expect(dimmer.state[3]).toBe(251);
+        }
+    });
+
+    test('does not accept a cached value on a power-only retry', async () => {
+        report({1: true, 3: 251});
+        const pending = dimmer.update({3: 250});
+        await jest.advanceTimersByTimeAsync(1850);
+        expect(decodeFrame33(KEY, socket.written.at(-1)).cmd).toBe(10);
+        report({1: true});
+        await expect(pending).resolves.toBe(false);
+    });
+
+    test('rejects damaged frames and invalid dimmer settings', () => {
+        const packet = encodeFrame33(KEY, 1, 8, {cid: CID1, dps: {1: false}}, 0);
+        packet[40] ^= 1;
+        expect(() => decodeFrame33(KEY, packet)).toThrow();
+        for (const options of [{dpBrightness: 1}, {minBrightness: 1000}]) {
+            expect(() => new LanGatewayDevice({type: 'SimpleDimmer', lanSubDevice: {cid: CID1}, ...options}, gateway, makeLog())).toThrow();
+        }
+    });
 });
