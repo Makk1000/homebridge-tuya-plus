@@ -1,5 +1,7 @@
 const TuyaAccessory = require('./lib/TuyaAccessory');
 const TuyaDevice = require('./lib/TuyaDevice');
+const {LanGateway} = require('./lib/LanGateway');
+const LanGatewayDevice = require('./lib/LanGatewayDevice');
 const TuyaDiscovery = require('./lib/TuyaDiscovery');
 const TuyaCloudApi = require('./lib/TuyaCloudApi');
 const TuyaCloudMessaging = require('./lib/TuyaCloudMessaging');
@@ -153,6 +155,7 @@ class TuyaLan {
     // One TuyaDevice per configured device, keyed by Tuya id, so discovery can
     // hand each its LAN target once it's found on the network.
     this.tuyaDevices = new Map();
+    this.lanGateways = new Map();
     // A SINGLE shared Tuya Cloud session (OpenAPI token + realtime MQTT) for the
     // whole platform — the global fallback every device can lean on. Stays null
     // unless cloud credentials are configured.
@@ -177,6 +180,9 @@ class TuyaLan {
 
     this.api.on('didFinishLaunching', () => {
       this.discoverDevices();
+    });
+    this.api.on('shutdown', () => {
+      for (const gateway of this.lanGateways.values()) gateway.stop();
     });
   }
 
@@ -228,6 +234,17 @@ class TuyaLan {
           device.id,
         );
       seenUUIDs.add(uuid);
+
+      if (device.lanSubDevice != null) {
+        try {
+          const child = this._createGatewayDevice(device, uuid);
+          this.tuyaDevices.set(device.id, child);
+          this.addAccessory(child);
+        } catch (error) {
+          this.log.error('%s: invalid LAN sub-device configuration: %s', device.name || device.id, error.message);
+        }
+        return; // Bluetooth children never advertise a LAN IP of their own.
+      }
 
       if (device.fake) {
         fakeDevices.push({ name: device.id.slice(8), ...device });
@@ -455,6 +472,32 @@ class TuyaLan {
     );
   }
 
+  _createGatewayDevice(device, uuid) {
+    if (device.fake || device.lanGroup || device.key || device.ip ||
+        coerceBoolean(this._debugConfig().forceCloudFallback)) {
+      throw new Error('LAN sub-devices cannot use fake, lanGroup, child keys/IPs or forced cloud fallback');
+    }
+    const reference = device.lanSubDevice;
+    if (!reference || typeof reference !== 'object' || typeof reference.gatewayId !== 'string') {
+      throw new Error('Set lanSubDevice.gatewayId and lanSubDevice.cid');
+    }
+    const definitions = Array.isArray(this.config.lanGateways) ? this.config.lanGateways : [];
+    const matching = definitions.filter(gateway => gateway && gateway.id === reference.gatewayId);
+    if (matching.length !== 1) throw new Error('Exactly one matching lanGateways entry is required');
+    if (this.config.devices.some(other => other && other.id === reference.gatewayId && !other.fake)) {
+      throw new Error('The parent gateway must not also be configured as a separate accessory');
+    }
+    let gateway = this.lanGateways.get(reference.gatewayId);
+    if (!gateway) {
+      gateway = new LanGateway(matching[0], this.log);
+      this.lanGateways.set(reference.gatewayId, gateway);
+    }
+    const child = new LanGatewayDevice({...device, name: device.name || device.id, UUID: uuid}, gateway, this.log);
+    // Register before adding the HAP accessory so duplicate CIDs fail closed.
+    gateway.register(child);
+    return child;
+  }
+
   _createDevice(device) {
     // The one shared cloud session, when configured, backs every device as its
     // fallback. There is no per-device cloud configuration.
@@ -603,6 +646,7 @@ class TuyaLan {
       accessory.displayName = deviceConfig.name;
     }
 
+    if (device instanceof LanGatewayDevice) device.attachCache(accessory, this.api);
     this.cachedAccessories.set(
       deviceConfig.UUID,
       new Accessory(this, accessory, device, !isCached),
